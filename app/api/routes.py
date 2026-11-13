@@ -332,12 +332,15 @@ async def scan_preview_task(payload: TestConnectionPayload):
     if dt_from is not None or dt_to is not None:
         filtered = []
         for f in files:
-            mod_dt = database.parse_iso_datetime(f.get("ModTime", ""))
-            if not mod_dt:
+            fname = f.get("Name") or f.get("Path") or ""
+            file_dt = database.extract_datetime_from_filename(fname, f.get("ModTime", ""))
+            if file_dt is None and f.get("ModTime"):
+                file_dt = database.parse_iso_datetime(f.get("ModTime", ""))
+            if not file_dt:
                 continue
-            if dt_from is not None and mod_dt < dt_from:
+            if dt_from is not None and file_dt < dt_from:
                 continue
-            if dt_to is not None and mod_dt > dt_to:
+            if dt_to is not None and file_dt > dt_to:
                 continue
             filtered.append(f)
         files = filtered

@@ -1,3 +1,5 @@
+import os
+import re
 import sqlite3
 import json
 import logging
@@ -349,12 +351,96 @@ def parse_iso_datetime(dt_str: Optional[str]) -> Optional[datetime]:
     except Exception:
         return None
 
+def extract_datetime_from_filename(
+    file_path_or_name: Optional[str], 
+    fallback_mod_time: Optional[str] = None
+) -> Optional[datetime]:
+    """
+    Extracts recording date and time directly from the filename or path.
+    Prioritizes the exact timestamp encoded in the filename (e.g. Fbe_20261006T000038-0600_7914.h5),
+    matching the hour and date visible in the file name, without being skewed by filesystem ModTime.
+    Falls back to ModTime only if no date/time pattern is present in the filename.
+    Returns a UTC-tagged nominal datetime for consistent range comparisons.
+    """
+    clean_path = str(file_path_or_name or "").strip()
+    basename = os.path.basename(clean_path) if clean_path else ""
+
+    # Check basename first so specific filename timestamps take precedence over parent folder names
+    targets = [basename, clean_path] if basename and basename != clean_path else ([clean_path] if clean_path else [])
+
+    for text in targets:
+        # 1. Compact ISO in filename: 20261007T112738 (with optional .micro, -0600, Z, etc.)
+        m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3])([0-5]\d)([0-5]\d)', text)
+        if m:
+            y, mo, d, h, mi, s = map(int, m.groups())
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+
+        # 2. Separated full: 2026-10-07_11-27-38, 2026-10-07 11:27:38, 2026-10-07T11:27:38
+        m = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_T\s]([01]\d|2[0-3])[:\-_]([0-5]\d)[:\-_]([0-5]\d)', text)
+        if m:
+            y, mo, d, h, mi, s = map(int, m.groups())
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+
+        # 3. Compact with sep: 20261007_112738 or 20261007-112738
+        m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[-_T\s]([01]\d|2[0-3])([0-5]\d)([0-5]\d)', text)
+        if m:
+            y, mo, d, h, mi, s = map(int, m.groups())
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+
+        # 4. Separated date and hour+minute: 2026-10-07_11-27 or 2026-10-07T11:27
+        m = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_T\s]([01]\d|2[0-3])[:\-_]([0-5]\d)', text)
+        if m:
+            y, mo, d, h, mi = map(int, m.groups())
+            return datetime(y, mo, d, h, mi, 0, tzinfo=timezone.utc)
+
+        # 5. Continuous 14-digit timestamp: 20261007112738
+        m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])([0-5]\d)([0-5]\d)', text)
+        if m:
+            y, mo, d, h, mi, s = map(int, m.groups())
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+
+        # 6. Date followed by hour: 2026-10-07_11, 2026-10-07/11, 2026-10-07T11
+        m = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_T/\s]([01]\d|2[0-3])', text)
+        if m:
+            y, mo, d, h = map(int, m.groups())
+            return datetime(y, mo, d, h, 0, 0, tzinfo=timezone.utc)
+
+    # 7. Date only in filename or path:
+    for text in targets:
+        m_date = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])', text)
+        if not m_date:
+            m_date = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])', text)
+        if m_date:
+            y, mo, d = map(int, m_date.groups())
+            h, mi, s = 0, 0, 0
+            if fallback_mod_time:
+                m_h = re.search(r'[T\s]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?', str(fallback_mod_time))
+                if m_h:
+                    h = int(m_h.group(1))
+                    mi = int(m_h.group(2))
+                    s = int(m_h.group(3)) if m_h.group(3) else 0
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+
+    # 8. Complete fallback to fallback_mod_time
+    if fallback_mod_time:
+        m_mod = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[T\s]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?', str(fallback_mod_time))
+        if m_mod:
+            y, mo, d, h, mi = map(int, m_mod.groups()[:5])
+            s = int(m_mod.group(6)) if m_mod.group(6) else 0
+            return datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc)
+        iso_dt = parse_iso_datetime(fallback_mod_time)
+        if iso_dt:
+            return iso_dt
+
+    return None
+
 def parse_filter_datetime(val: Optional[Union[str, datetime]], is_end_of_day: bool = False) -> Optional[datetime]:
     """
     Parses date or datetime strings provided by the user for date filtering.
     - If date only ('YYYY-MM-DD'), sets time to 00:00:00 (or 23:59:59.999999 if is_end_of_day=True).
-    - If datetime ('YYYY-MM-DDTHH:mm' or 'YYYY-MM-DD HH:mm:ss'), preserves the time.
-    Returns UTC-aware datetime.
+    - If datetime minute only ('YYYY-MM-DDTHH:mm'), sets time to HH:mm:00 (or HH:mm:59.999999 if is_end_of_day=True).
+    - If datetime ('YYYY-MM-DDTHH:mm:ss'), preserves the time.
+    Returns UTC-aware datetime matching nominal date and hour for consistent comparisons.
     """
     if not val:
         return None
@@ -373,6 +459,8 @@ def parse_filter_datetime(val: Optional[Union[str, datetime]], is_end_of_day: bo
             s += "T23:59:59.999999"
         else:
             s += "T00:00:00"
+    elif is_end_of_day and len(s) == 16 and s.count(":") == 1 and "T" in s:
+        s += ":59.999999"
             
     s = s.replace(" ", "T").replace("Z", "+00:00")
     try:
@@ -386,6 +474,8 @@ def parse_filter_datetime(val: Optional[Union[str, datetime]], is_end_of_day: bo
                 dt = datetime.strptime(s, fmt)
                 if is_end_of_day and fmt == "%Y-%m-%d":
                     dt = dt.replace(hour=23, minute=59, second=59, microsecond=999999)
+                elif is_end_of_day and fmt == "%Y-%m-%dT%H:%M":
+                    dt = dt.replace(second=59, microsecond=999999)
                 return dt.replace(tzinfo=timezone.utc)
             except Exception:
                 continue
@@ -496,16 +586,19 @@ def update_task(task_id: int, data: Dict[str, Any]) -> bool:
                 dt_from = parse_filter_datetime(d_from, is_end_of_day=False) if d_from else None
                 dt_to = parse_filter_datetime(d_to, is_end_of_day=True) if d_to else None
                 if dt_from or dt_to:
-                    cursor.execute("SELECT id, mod_time FROM files WHERE task_id = ? AND status = 'pending'", (task_id,))
+                    cursor.execute("SELECT id, file_path, file_name, mod_time FROM files WHERE task_id = ? AND status = 'pending'", (task_id,))
                     pending = cursor.fetchall()
                     to_delete = []
                     for p in pending:
-                        m_dt = parse_iso_datetime(p["mod_time"])
-                        if not m_dt:
+                        f_name = p["file_name"] or p["file_path"] or ""
+                        f_dt = extract_datetime_from_filename(f_name, p["mod_time"])
+                        if f_dt is None and p["mod_time"]:
+                            f_dt = parse_iso_datetime(p["mod_time"])
+                        if not f_dt:
                             to_delete.append(p["id"])
-                        elif dt_from and m_dt < dt_from:
+                        elif dt_from and f_dt < dt_from:
                             to_delete.append(p["id"])
-                        elif dt_to and m_dt > dt_to:
+                        elif dt_to and f_dt > dt_to:
                             to_delete.append(p["id"])
                     if to_delete:
                         cursor.execute(f"DELETE FROM files WHERE id IN ({','.join(['?']*len(to_delete))})", to_delete)
@@ -710,13 +803,16 @@ def map_task_files(
                 if age_seconds < min_age_seconds:
                     continue
 
-            # Date range filtering (date_from and/or date_to)
+            # Date range filtering (date_from and/or date_to) based on filename timestamp
             if dt_from is not None or dt_to is not None:
-                if mod_dt is None:
+                file_dt = extract_datetime_from_filename(name or path, mod_time)
+                if file_dt is None:
+                    file_dt = mod_dt
+                if file_dt is None:
                     continue
-                if dt_from is not None and mod_dt < dt_from:
+                if dt_from is not None and file_dt < dt_from:
                     continue
-                if dt_to is not None and mod_dt > dt_to:
+                if dt_to is not None and file_dt > dt_to:
                     continue
                 
             existing = existing_map.get(path)

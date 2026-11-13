@@ -966,6 +966,138 @@ class TestDataSyncApp(unittest.TestCase):
             self.assertEqual(data["files"][0]["Name"], "new.dat")
             self.assertIn("Filtro: desde 2026-09-01", data["message"])
 
+    def test_extract_datetime_from_filename_acajutla_and_patterns(self):
+        """Verify that extract_datetime_from_filename correctly parses timestamps in filenames and ignores skewed mod_time."""
+        # 1. Acajutla file with midnight timestamp and previous-day mod_time
+        path1 = "2026-10-06/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T000038-0600_7914.h5"
+        skewed_mod1 = "2026-10-05T23:54:28-06:00"
+        dt1 = database.extract_datetime_from_filename(path1, skewed_mod1)
+        self.assertIsNotNone(dt1)
+        self.assertEqual(dt1.year, 2026)
+        self.assertEqual(dt1.month, 10)
+        self.assertEqual(dt1.day, 6)
+        self.assertEqual(dt1.hour, 0)
+        self.assertEqual(dt1.minute, 0)
+        self.assertEqual(dt1.second, 38)
+
+        # 2. Acajutla file with 11:27:38 timestamp
+        path2 = "2026-10-07/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T112738-0600_10041.h5"
+        dt2 = database.extract_datetime_from_filename(path2)
+        self.assertIsNotNone(dt2)
+        self.assertEqual(dt2.year, 2026)
+        self.assertEqual(dt2.month, 10)
+        self.assertEqual(dt2.day, 7)
+        self.assertEqual(dt2.hour, 11)
+        self.assertEqual(dt2.minute, 27)
+        self.assertEqual(dt2.second, 38)
+
+        # 3. Acajutla StrainRate file
+        path3 = "ETESAL_Acajutla_GL10m_dx10m_500sps_StrainRate_20261004T120038-0600_5754.h5"
+        dt3 = database.extract_datetime_from_filename(path3)
+        self.assertIsNotNone(dt3)
+        self.assertEqual(dt3.year, 2026)
+        self.assertEqual(dt3.month, 10)
+        self.assertEqual(dt3.day, 4)
+        self.assertEqual(dt3.hour, 12)
+        self.assertEqual(dt3.minute, 0)
+        self.assertEqual(dt3.second, 38)
+
+        # 4. Fallback to mod_time when filename has no date/time
+        dt4 = database.extract_datetime_from_filename("unstructured_sensor_data.bin", "2026-10-07T15:45:20-06:00")
+        self.assertIsNotNone(dt4)
+        self.assertEqual(dt4.year, 2026)
+        self.assertEqual(dt4.month, 10)
+        self.assertEqual(dt4.day, 7)
+        self.assertEqual(dt4.hour, 15)
+        self.assertEqual(dt4.minute, 45)
+        self.assertEqual(dt4.second, 20)
+
+    def test_map_task_files_with_filename_hour_filtering_and_skewed_modtime(self):
+        """
+        Verify that date and hour filtering matches the hour encoded in the filename,
+        even when filesystem ModTime has a completely different date and hour.
+        """
+        task_id = database.create_task({
+            "name": "Hour Filter Task",
+            "alias": "HOUR_TEST",
+            "source_host": "nas.local",
+            "source_user": "nasuser",
+            "source_path": "/data/fbe"
+        })
+
+        test_files = [
+            # File recorded at 00:00:38 on 2026-10-06, but mod_time was 23:54:28 on 2026-10-05
+            {
+                "Path": "2026-10-06/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T000038-0600_7914.h5",
+                "Name": "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T000038-0600_7914.h5",
+                "Size": 1000,
+                "ModTime": "2026-10-05T23:54:28-06:00"
+            },
+            # File recorded at 01:00:38 on 2026-10-06, but mod_time was 00:54:28 on 2026-10-06
+            {
+                "Path": "2026-10-06/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T010038-0600_7974.h5",
+                "Name": "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T010038-0600_7974.h5",
+                "Size": 1000,
+                "ModTime": "2026-10-06T00:54:28-06:00"
+            },
+            # File recorded at 23:59:38 on 2026-10-05
+            {
+                "Path": "2026-10-05/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261005T235938-0600_7850.h5",
+                "Name": "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261005T235938-0600_7850.h5",
+                "Size": 1000,
+                "ModTime": "2026-10-05T23:53:28-06:00"
+            }
+        ]
+
+        # Filter strictly for hour 00 on 2026-10-06 (00:00 to 00:59)
+        new_c, _ = database.map_task_files(
+            task_id, "HOUR_TEST", test_files, min_age_seconds=0,
+            date_from="2026-10-06T00:00", date_to="2026-10-06T00:59"
+        )
+        self.assertEqual(new_c, 1)
+
+        pending = database.get_pending_task_files(task_id, limit=10)
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(
+            pending[0]["file_name"],
+            "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261006T000038-0600_7914.h5"
+        )
+
+    def test_scan_preview_with_filename_hour_filtering(self):
+        """Verify /api/tasks/scan-preview matches by the hour in the filename."""
+        mock_files = [
+            {
+                "Path": "2026-10-07/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T112738-0600_10041.h5",
+                "Name": "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T112738-0600_10041.h5",
+                "Size": 5000,
+                "ModTime": "2026-10-07T05:27:38Z"
+            },
+            {
+                "Path": "2026-10-07/ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T122738-0600_10101.h5",
+                "Name": "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T122738-0600_10101.h5",
+                "Size": 5000,
+                "ModTime": "2026-10-07T06:27:38Z"
+            }
+        ]
+        with unittest.mock.patch("app.rclone_manager.RcloneManager.scan_source_files", return_value=(True, mock_files, "")):
+            # Search specifically for hour 11
+            res = self.client.post("/api/tasks/scan-preview", json={
+                "settings": {
+                    "source_host": "nas.internal",
+                    "source_user": "admin",
+                    "date_from": "2026-10-07T11:00",
+                    "date_to": "2026-10-07T11:59"
+                }
+            })
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertTrue(data["success"])
+            self.assertEqual(data["count"], 1)
+            self.assertEqual(
+                data["files"][0]["Name"],
+                "ETESAL_Acajutla_GL10m_dx10m_500sps_Fbe_20261007T112738-0600_10041.h5"
+            )
+
     def test_task_pause_cancels_active_rclone_process_and_resets_file(self):
         """Verify that pausing an active task immediately terminates the running rclone process and re-queues file."""
         import unittest.mock

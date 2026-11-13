@@ -511,48 +511,12 @@ class RcloneManager:
         3. Current UTC date and hour fallback
         """
         clean_path = str(file_path or "").strip()
+        from app import database
+        dt = database.extract_datetime_from_filename(clean_path, mod_time)
+        if dt:
+            return dt.strftime("%Y-%m-%d"), dt.strftime("%H")
 
-        # 1. Date with separator followed by hour: YYYY-MM-DD_HH, YYYY-MM-DD/HH, YYYY-MM-DDTHH, YYYY_MM_DD_HH
-        m = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_T/\s]([01]\d|2[0-3])', clean_path)
-        if m:
-            y, mo, d, h = m.groups()
-            return f"{y}-{mo}-{d}", h
-
-        # 2. Compact YYYYMMDD with separator followed by hour: YYYYMMDD_HH, YYYYMMDD-HH, YYYYMMDD/HH
-        m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[-_T/\s]([01]\d|2[0-3])', clean_path)
-        if m:
-            y, mo, d, h = m.groups()
-            return f"{y}-{mo}-{d}", h
-
-        # 3. Continuous YYYYMMDDHH... (at least 10 digits starting with 20xx)
-        m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])', clean_path)
-        if m:
-            y, mo, d, h = m.groups()
-            return f"{y}-{mo}-{d}", h
-
-        # 4. Date only in file_path (e.g. 2026-09-30 or 20260930)
-        m_date = re.search(r'(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])', clean_path)
-        if not m_date:
-            m_date = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])', clean_path)
-
-        hour_from_mod = None
-        if mod_time:
-            m_h = re.search(r'[T\s]([01]\d|2[0-3]):', str(mod_time))
-            if m_h:
-                hour_from_mod = m_h.group(1)
-
-        if m_date:
-            y, mo, d = m_date.groups()
-            return f"{y}-{mo}-{d}", hour_from_mod or "00"
-
-        # 5. Full date & hour from mod_time (ISO format like 2026-09-30T14:22:15Z)
-        if mod_time:
-            m_dt = re.search(r'(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])[T\s]([01]\d|2[0-3]):', str(mod_time))
-            if m_dt:
-                y, mo, d, h = m_dt.groups()
-                return f"{y}-{mo}-{d}", h
-
-        # 6. Fallback to current UTC datetime
+        # Fallback to current UTC datetime
         now = datetime.now(timezone.utc)
         return now.strftime("%Y-%m-%d"), now.strftime("%H")
 
