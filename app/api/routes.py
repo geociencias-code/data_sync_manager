@@ -201,12 +201,17 @@ async def create_task(payload: TaskPayload):
     existing = database.get_task_by_alias(payload.alias)
     if existing:
         raise HTTPException(status_code=400, detail=f"Ya existe una tarea con el alias '{payload.alias}'.")
-        
-    task_id = database.create_task(payload.model_dump())
-    runner = sync_engine.get_or_create_runner(task_id)
-    if payload.auto_start == 1:
-        runner.start()
-    return {"status": "success", "task_id": task_id, "message": f"Tarea '{payload.name}' creada con éxito."}
+    try:
+        task_id = database.create_task(payload.model_dump())
+        runner = sync_engine.get_or_create_runner(task_id)
+        if payload.auto_start == 1:
+            runner.start()
+        return {"status": "success", "task_id": task_id, "message": f"Tarea '{payload.name}' creada con éxito."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"Error creando tarea '{payload.alias}': {e}")
+        raise HTTPException(status_code=500, detail=f"Error interno al crear la tarea: {e}")
 
 @router.get("/api/tasks/{task_id}")
 async def get_task(task_id: int):
@@ -237,7 +242,11 @@ async def update_task_endpoint(task_id: int, payload: TaskPayload):
     if data.get("ftp_pass") in ("********", "", None):
         del data["ftp_pass"]
         
-    database.update_task(task_id, data)
+    try:
+        database.update_task(task_id, data)
+    except Exception as e:
+        logger.exception(f"Error actualizando tarea {task_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Error interno al actualizar la tarea: {e}")
 
     # Regenerate task runner configuration if runner exists
     runner = sync_engine.runners.get(task_id)

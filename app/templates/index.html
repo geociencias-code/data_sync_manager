@@ -2002,7 +2002,13 @@
                         body: JSON.stringify(payload)
                     });
                 }
-                const data = await res.json();
+                const rawText = await res.text();
+                let data = {};
+                try {
+                    data = rawText ? JSON.parse(rawText) : {};
+                } catch (_) {
+                    data = { detail: `Error del servidor (HTTP ${res.status}): ${rawText.slice(0, 180)}` };
+                }
                 if (res.ok) {
                     showToast(data.message || "Tarea guardada con éxito", "success");
                     closeTaskModal();
@@ -2010,7 +2016,10 @@
                     loadAliases();
                     fetchStatus();
                 } else {
-                    showToast(data.detail || "Error al guardar la tarea", "error");
+                    const detailMsg = Array.isArray(data.detail)
+                        ? data.detail.map(d => d.msg || JSON.stringify(d)).join('; ')
+                        : (data.detail || `Error al guardar la tarea (HTTP ${res.status})`);
+                    showToast(detailMsg, "error");
                 }
             } catch (err) {
                 showToast(`Error de red: ${err.message}`, "error");

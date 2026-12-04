@@ -601,7 +601,10 @@ def update_task(task_id: int, data: Dict[str, Any]) -> bool:
                         elif dt_to and f_dt > dt_to:
                             to_delete.append(p["id"])
                     if to_delete:
-                        cursor.execute(f"DELETE FROM files WHERE id IN ({','.join(['?']*len(to_delete))})", to_delete)
+                        # Delete in chunks of 500 to avoid SQLite SQL variable limits
+                        for i in range(0, len(to_delete), 500):
+                            chunk = to_delete[i:i + 500]
+                            cursor.execute(f"DELETE FROM files WHERE id IN ({','.join(['?']*len(chunk))})", chunk)
             
         return cursor.rowcount > 0
 
