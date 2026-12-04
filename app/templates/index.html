@@ -2762,9 +2762,12 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 const badge = document.getElementById('service-status-badge');
-                if (data.is_installed) {
+                if (data.is_installed && data.boot_without_login) {
                     badge.className = 'px-2 py-0.5 rounded font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-                    badge.innerText = 'Servicio Registrado & Activo';
+                    badge.innerText = 'Servicio Activo (Arranque sin Sesión)';
+                } else if (data.is_installed) {
+                    badge.className = 'px-2 py-0.5 rounded font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20';
+                    badge.innerText = 'Registrado (Requiere Iniciar Sesión)';
                 } else {
                     badge.className = 'px-2 py-0.5 rounded font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20';
                     badge.innerText = 'No instalado en el sistema';

@@ -619,29 +619,68 @@ async def get_service_status():
     system = platform.system()
     home = Path.home()
     is_installed = False
+    boot_without_login = False
     service_path = ""
     
     if system == "Darwin":
-        plist_path = home / "Library" / "LaunchAgents" / "com.syncdata.sftp_s3.plist"
-        is_installed = plist_path.exists()
-        service_path = str(plist_path)
+        daemon_path = Path("/Library/LaunchDaemons/com.syncdata.sftp_s3.plist")
+        agent_path = home / "Library" / "LaunchAgents" / "com.syncdata.sftp_s3.plist"
+        if daemon_path.exists():
+            is_installed = True
+            boot_without_login = True
+            service_path = str(daemon_path)
+        elif agent_path.exists():
+            is_installed = True
+            boot_without_login = False
+            service_path = str(agent_path)
+        else:
+            service_path = str(daemon_path)
     elif system == "Linux":
         unit_path = Path("/etc/systemd/system/syncdata-sftp-s3.service")
         user_unit = home / ".config" / "systemd" / "user" / "syncdata-sftp-s3.service"
-        is_installed = unit_path.exists() or user_unit.exists()
-        service_path = str(unit_path if unit_path.exists() else user_unit)
+        if unit_path.exists():
+            is_installed = True
+            boot_without_login = True
+            service_path = str(unit_path)
+        elif user_unit.exists():
+            is_installed = True
+            boot_without_login = False
+            service_path = str(user_unit)
+        else:
+            service_path = str(unit_path)
     elif system == "Windows":
-        appdata = os.environ.get("APPDATA")
-        startup_script = Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "DataSyncPro_AutoStart.vbs" if appdata else None
-        is_installed = startup_script.exists() if startup_script else False
-        service_path = str(startup_script) if startup_script else ""
+        task_name = "DataSyncManager_Boot"
+        try:
+            res = subprocess.run(
+                ["schtasks", "/Query", "/TN", task_name],
+                capture_output=True,
+                timeout=3
+            )
+            if res.returncode == 0:
+                is_installed = True
+                boot_without_login = True
+                service_path = f"TaskScheduler:\\{task_name}"
+        except Exception:
+            pass
+        if not is_installed:
+            appdata = os.environ.get("APPDATA")
+            startup_script = Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "DataSyncPro_AutoStart.vbs" if appdata else None
+            if startup_script and startup_script.exists():
+                is_installed = True
+                boot_without_login = False
+                service_path = str(startup_script)
+            else:
+                service_path = f"TaskScheduler:\\{task_name}"
         
-    venv_py = BASE_DIR / "venv" / ("Scripts/python.exe" if system == "Windows" else "bin/python")
+    venv_py = BASE_DIR / "venv" / ("Scripts/pythonw.exe" if system == "Windows" else "bin/python")
+    if system == "Windows" and not venv_py.exists():
+        venv_py = BASE_DIR / "venv" / "Scripts/python.exe"
     py_exec = str(venv_py) if venv_py.exists() else sys.executable
     
     return {
         "os": system,
         "is_installed": is_installed,
+        "boot_without_login": boot_without_login,
         "service_path": service_path,
         "python_path": py_exec,
         "app_dir": str(BASE_DIR)
@@ -650,22 +689,25 @@ async def get_service_status():
 @router.post("/api/service/install")
 async def install_os_service():
     system = platform.system()
-    venv_py = BASE_DIR / "venv" / ("Scripts/python.exe" if system == "Windows" else "bin/python")
+    venv_py = BASE_DIR / "venv" / ("Scripts/pythonw.exe" if system == "Windows" else "bin/python")
+    if system == "Windows" and not venv_py.exists():
+        venv_py = BASE_DIR / "venv" / "Scripts/python.exe"
     py_exec = str(venv_py) if venv_py.exists() else sys.executable
     app_dir = str(BASE_DIR)
     
     if system == "Darwin":
-        home = Path.home()
-        launch_dir = home / "Library" / "LaunchAgents"
-        launch_dir.mkdir(parents=True, exist_ok=True)
-        plist_path = launch_dir / "com.syncdata.sftp_s3.plist"
-        
-        plist_content = f"""<?xml version="1.0" encoding="UTF-8"?>
+        is_root = hasattr(os, "geteuid") and os.geteuid() == 0
+        if is_root:
+            plist_path = Path("/Library/LaunchDaemons/com.syncdata.sftp_s3.plist")
+            run_user = os.environ.get("SUDO_USER") or os.environ.get("USER") or "root"
+            plist_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
     <string>com.syncdata.sftp_s3</string>
+    <key>UserName</key>
+    <string>{run_user}</string>
     <key>ProgramArguments</key>
     <array>
         <string>{py_exec}</string>
@@ -673,10 +715,17 @@ async def install_os_service():
     </array>
     <key>WorkingDirectory</key>
     <string>{app_dir}</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>{app_dir}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
     <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
     <key>StandardOutPath</key>
     <string>{app_dir}/data/service.log</string>
     <key>StandardErrorPath</key>
@@ -684,58 +733,123 @@ async def install_os_service():
 </dict>
 </plist>
 """
-        plist_path.write_text(plist_content, encoding="utf-8")
-        
-        # Load the service using launchctl
-        try:
-            subprocess.run(["launchctl", "unload", str(plist_path)], capture_output=True)
-            subprocess.run(["launchctl", "load", str(plist_path)], capture_output=True, check=True)
-            database.add_log("INFO", "Servicio LaunchAgent instalado y cargado en macOS para auto-inicio tras reinicio.")
-            return {
-                "success": True, 
-                "message": f"Servicio macOS registrado con éxito en {plist_path}. La app iniciará automáticamente al encender el equipo."
-            }
-        except Exception:
-            return {
-                "success": True, 
-                "message": f"Archivo plist creado en {plist_path}. Para activarlo manualmente: launchctl load {plist_path}"
-            }
-    elif system == "Windows":
-        appdata = os.environ.get("APPDATA")
-        if not appdata:
-            return {"success": False, "message": "No se pudo localizar el directorio APPDATA en Windows."}
-            
-        startup_dir = Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
-        startup_dir.mkdir(parents=True, exist_ok=True)
-        vbs_path = startup_dir / "DataSyncPro_AutoStart.vbs"
-        
-        clean_py = py_exec.replace("/", "\\")
-        clean_app = Path(app_dir) / "main.py"
-        clean_app_str = str(clean_app).replace("/", "\\")
-        
-        vbs_content = f'Set WshShell = CreateObject("WScript.Shell")\n' \
-                      f'WshShell.CurrentDirectory = "{str(BASE_DIR).replace("/", chr(92))}"\n' \
-                      f'WshShell.Run """{clean_py}"" ""{clean_app_str}""", 0, False\n'
-                      
-        vbs_path.write_text(vbs_content, encoding="utf-8")
-        database.add_log("INFO", f"Script de inicio silencioso en Windows configurado en: {vbs_path}")
+            plist_path.write_text(plist_content, encoding="utf-8")
+            os.chmod(plist_path, 0o644)
+            try:
+                subprocess.run(["launchctl", "bootout", "system/com.syncdata.sftp_s3"], capture_output=True)
+                subprocess.run(["launchctl", "bootstrap", "system", str(plist_path)], capture_output=True, check=True)
+                database.add_log("INFO", "LaunchDaemon global instalado en macOS para arranque al encender sin iniciar sesión.")
+                return {
+                    "success": True,
+                    "message": f"LaunchDaemon instalado en {plist_path}. Iniciará automáticamente al encender el Mac sin iniciar sesión."
+                }
+            except Exception:
+                return {
+                    "success": True,
+                    "message": f"Archivo plist creado en {plist_path}. Actívalo con: sudo launchctl bootstrap system {plist_path}"
+                }
         return {
-            "success": True,
-            "message": f"Servicio de autoinicio configurado en Windows ({vbs_path}). La app se ejecutará en segundo plano automáticamente al iniciar sesión o reiniciar el sistema."
+            "success": False,
+            "message": "Para iniciar en macOS al encender SIN iniciar sesión (LaunchDaemon) se requieren permisos sudo. Ejecuta en terminal: sudo ./scripts/install_service.sh"
         }
+    elif system == "Windows":
+        import tempfile
+        task_name = "DataSyncManager_Boot"
+        clean_py = py_exec.replace("/", "\\")
+        clean_dir = str(BASE_DIR).replace("/", "\\")
+        clean_main = str(Path(app_dir) / "main.py").replace("/", "\\")
+        task_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>DataSync Manager - Auto-start on system boot without user login</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <BootTrigger>
+      <Enabled>true</Enabled>
+      <Delay>PT15S</Delay>
+    </BootTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>S-1-5-18</UserId>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>true</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>7</Priority>
+    <RestartOnFailure>
+      <Interval>PT1M</Interval>
+      <Count>999</Count>
+    </RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{clean_py}</Command>
+      <Arguments>"{clean_main}"</Arguments>
+      <WorkingDirectory>{clean_dir}</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+"""
+        tmp_xml_path = None
+        try:
+            with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8") as tmp:
+                tmp.write(task_xml)
+                tmp_xml_path = tmp.name
+            res = subprocess.run(
+                ["schtasks", "/Create", "/TN", task_name, "/XML", tmp_xml_path, "/F"],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            if res.returncode == 0:
+                database.add_log("INFO", f"Tarea de arranque al encender ({task_name}) registrada en Windows como SYSTEM.")
+                return {
+                    "success": True,
+                    "message": f"Servicio de arranque registrado en Windows ({task_name}). Iniciará automáticamente al encender la PC sin iniciar sesión."
+                }
+            return {
+                "success": False,
+                "message": "Se requieren permisos de Administrador en Windows para arrancar sin iniciar sesión. Haz clic derecho en scripts\\install_service_windows.bat y selecciona 'Ejecutar como administrador'."
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"No se pudo registrar la tarea de sistema ({e}). Ejecuta scripts\\install_service_windows.bat como Administrador."
+            }
+        finally:
+            if tmp_xml_path and os.path.exists(tmp_xml_path):
+                try:
+                    os.unlink(tmp_xml_path)
+                except Exception:
+                    pass
     elif system == "Linux":
-        home = Path.home()
-        user_systemd = home / ".config" / "systemd" / "user"
-        user_systemd.mkdir(parents=True, exist_ok=True)
-        service_file = user_systemd / "syncdata-sftp-s3.service"
-        
-        content = f"""[Unit]
-Description=DataSync Manager SFTP to S3/FTP Manager
-After=network.target
+        is_root = hasattr(os, "geteuid") and os.geteuid() == 0
+        if is_root:
+            service_file = Path("/etc/systemd/system/syncdata-sftp-s3.service")
+            run_user = os.environ.get("SUDO_USER") or os.environ.get("USER") or "root"
+            content = f"""[Unit]
+Description=DataSync Manager SFTP to S3/FTP Service
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
+User={run_user}
 WorkingDirectory={app_dir}
+Environment="PATH={app_dir}/bin:/usr/local/bin:/usr/bin:/bin"
 ExecStart={py_exec} {app_dir}/main.py
 Restart=always
 RestartSec=10
@@ -743,22 +857,26 @@ StandardOutput=append:{app_dir}/data/service.log
 StandardError=append:{app_dir}/data/service_error.log
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
 """
-        service_file.write_text(content, encoding="utf-8")
-        try:
-            subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
-            subprocess.run(["systemctl", "--user", "enable", "--now", "syncdata-sftp-s3.service"], capture_output=True, check=True)
-            database.add_log("INFO", "Servicio systemd de usuario configurado y activado en Linux.")
-            return {
-                "success": True,
-                "message": f"Servicio systemd activado en Linux ({service_file}). Arrancará automáticamente con el sistema."
-            }
-        except Exception:
-            return {
-                "success": True,
-                "message": f"Unidad creada en {service_file}. Para servicio global de sistema ejecuta: sudo ./scripts/install_service.sh"
-            }
+            service_file.write_text(content, encoding="utf-8")
+            try:
+                subprocess.run(["systemctl", "daemon-reload"], capture_output=True)
+                subprocess.run(["systemctl", "enable", "--now", "syncdata-sftp-s3.service"], capture_output=True, check=True)
+                database.add_log("INFO", "Servicio systemd global configurado y activado en Linux.")
+                return {
+                    "success": True,
+                    "message": f"Servicio systemd global activado ({service_file}). Arrancará al encender el equipo sin iniciar sesión."
+                }
+            except Exception:
+                return {
+                    "success": True,
+                    "message": f"Unidad creada en {service_file}. Actívala con: sudo systemctl enable --now syncdata-sftp-s3.service"
+                }
+        return {
+            "success": False,
+            "message": "Para iniciar en Linux al encender SIN iniciar sesión se requieren permisos sudo. Ejecuta en terminal: sudo ./scripts/install_service.sh"
+        }
     else:
         return {
             "success": False,
