@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 REM ==============================================================================
 REM Script para configurar inicio automatico al encender Windows (SIN iniciar sesion)
-REM Registra una Tarea Programada de Sistema (ONSTART como NT AUTHORITY\SYSTEM)
+REM Registra una Tarea Programada de Sistema (Al iniciar como SYSTEM)
 REM Requiere ejecutarse como Administrador (Clic derecho -> Ejecutar como administrador)
 REM ==============================================================================
 title DataSync Manager - Servicio de Inicio Automatico (Windows)
@@ -60,7 +60,7 @@ if not exist "%APP_DIR%\data" mkdir "%APP_DIR%\data"
 echo Directorio de la aplicacion : %APP_DIR%
 echo Interprete Python           : %PYTHON_EXEC%
 echo Nombre de la tarea          : %TASK_NAME%
-echo Cuenta de ejecucion         : NT AUTHORITY\SYSTEM ^(al encender la PC^)
+echo Cuenta de ejecucion         : SYSTEM ^(al encender la PC^)
 echo.
 
 REM 3. Eliminar antiguo script VBS de la carpeta Startup para evitar duplicados
@@ -70,66 +70,19 @@ if exist "%OLD_VBS%" (
     del /f /q "%OLD_VBS%" >nul 2>&1
 )
 
-REM 4. Generar definicion XML de Tarea Programada (arranque al encender, sin limite de 72h, reinicio automatico)
-set "TASK_XML=%TEMP%\DataSyncManager_Boot.xml"
-(
-echo ^<?xml version="1.0" encoding="UTF-8"?^>
-echo ^<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"^>
-echo   ^<RegistrationInfo^>
-echo     ^<Description^>DataSync Manager - Auto-start on system boot without user login^</Description^>
-echo   ^</RegistrationInfo^>
-echo   ^<Triggers^>
-echo     ^<BootTrigger^>
-echo       ^<Enabled^>true^</Enabled^>
-echo       ^<Delay^>PT15S^</Delay^>
-echo     ^</BootTrigger^>
-echo   ^</Triggers^>
-echo   ^<Principals^>
-echo     ^<Principal id="Author"^>
-echo       ^<UserId^>S-1-5-18^</UserId^>
-echo       ^<RunLevel^>HighestAvailable^</RunLevel^>
-echo     ^</Principal^>
-echo   ^</Principals^>
-echo   ^<Settings^>
-echo     ^<MultipleInstancesPolicy^>IgnoreNew^</MultipleInstancesPolicy^>
-echo     ^<DisallowStartIfOnBatteries^>false^</DisallowStartIfOnBatteries^>
-echo     ^<StopIfGoingOnBatteries^>false^</StopIfGoingOnBatteries^>
-echo     ^<AllowHardTerminate^>true^</AllowHardTerminate^>
-echo     ^<StartWhenAvailable^>true^</StartWhenAvailable^>
-echo     ^<RunOnlyIfNetworkAvailable^>false^</RunOnlyIfNetworkAvailable^>
-echo     ^<IdleSettings^>
-echo       ^<StopOnIdleEnd^>false^</StopOnIdleEnd^>
-echo       ^<RestartOnIdle^>false^</RestartOnIdle^>
-echo     ^</IdleSettings^>
-echo     ^<AllowStartOnDemand^>true^</AllowStartOnDemand^>
-echo     ^<Enabled^>true^</Enabled^>
-echo     ^<Hidden^>true^</Hidden^>
-echo     ^<RunOnlyIfIdle^>false^</RunOnlyIfIdle^>
-echo     ^<WakeToRun^>false^</WakeToRun^>
-echo     ^<ExecutionTimeLimit^>PT0S^</ExecutionTimeLimit^>
-echo     ^<Priority^>7^</Priority^>
-echo     ^<RestartOnFailure^>
-echo       ^<Interval^>PT1M^</Interval^>
-echo       ^<Count^>999^</Count^>
-echo     ^</RestartOnFailure^>
-echo   ^</Settings^>
-echo   ^<Actions Context="Author"^>
-echo     ^<Exec^>
-echo       ^<Command^>%PYTHON_EXEC%^</Command^>
-echo       ^<Arguments^>"%APP_DIR%\main.py"^</Arguments^>
-echo       ^<WorkingDirectory^>%APP_DIR%^</WorkingDirectory^>
-echo     ^</Exec^>
-echo   ^</Actions^>
-echo ^</Task^>
-) > "%TASK_XML%"
-
-REM 5. Registrar la tarea en el Programador de Tareas de Windows
+REM 4. Registrar la tarea en el Programador de Tareas usando PowerShell nativo
 echo Registrando tarea de sistema en Windows...
-schtasks /Create /TN "%TASK_NAME%" /XML "%TASK_XML%" /F
-set "REG_ERR=%errorlevel%"
-del /f /q "%TASK_XML%" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$ErrorActionPreference = 'Stop'; " ^
+    "$q = [char]34; " ^
+    "$action = New-ScheduledTaskAction -Execute $env:PYTHON_EXEC -Argument ($q + $env:APP_DIR + '\main.py' + $q) -WorkingDirectory $env:APP_DIR; " ^
+    "$trigger = New-ScheduledTaskTrigger -AtStartup; " ^
+    "$trigger.Delay = 'PT15S'; " ^
+    "$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; " ^
+    "$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew -Hidden; " ^
+    "Register-ScheduledTask -TaskName $env:TASK_NAME -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'DataSync Manager - Auto-start on system boot without user login' -Force | Out-Null"
 
-if %REG_ERR% equ 0 (
+if %errorlevel% equ 0 (
     echo.
     echo ==============================================================================
     echo   [OK] Servicio de arranque registrado con exito.

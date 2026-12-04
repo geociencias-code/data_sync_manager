@@ -758,7 +758,7 @@ async def install_os_service():
         clean_py = py_exec.replace("/", "\\")
         clean_dir = str(BASE_DIR).replace("/", "\\")
         clean_main = str(Path(app_dir) / "main.py").replace("/", "\\")
-        task_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+        task_xml = f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Description>DataSync Manager - Auto-start on system boot without user login</Description>
@@ -805,7 +805,7 @@ async def install_os_service():
 """
         tmp_xml_path = None
         try:
-            with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8") as tmp:
+            with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-16") as tmp:
                 tmp.write(task_xml)
                 tmp_xml_path = tmp.name
             res = subprocess.run(
