@@ -304,6 +304,27 @@ def update_settings(settings_dict: Dict[str, str]):
             """, (k, str(v)))
 
 # --- Reusable Connection Profiles & Path Resolution ---
+def strip_base_path(base: Optional[str], path: Optional[str]) -> str:
+    """
+    Normalizes a task subpath when linked to a profile with a base_path:
+    - Converts backslashes to '/'.
+    - Removes leading slashes so the subpath stays strictly relative to base_path.
+    - Strips base_path prefix if the user pasted or previously stored the full path.
+    Example: strip_base_path('NAS-A/ETESAL_Acajutla', 'NAS-A/ETESAL_Acajutla/StrainRate') -> 'StrainRate'
+    """
+    raw_path = str(path or "").strip().replace("\\", "/")
+    if not raw_path:
+        return ""
+    clean_path = raw_path.strip("/")
+    clean_base = str(base or "").strip().replace("\\", "/").strip("/")
+    if not clean_base:
+        return clean_path
+    if clean_path.lower() == clean_base.lower():
+        return ""
+    if clean_path.lower().startswith(clean_base.lower() + "/"):
+        return clean_path[len(clean_base) + 1:].strip("/")
+    return clean_path
+
 def join_remote_path(base: Optional[str], sub: Optional[str]) -> str:
     """
     Cleanly joins a general profile base_path (e.g. 'NAS-A/ETESAL_Acajutla')
@@ -751,6 +772,18 @@ def create_task(data: Dict[str, Any]) -> int:
     alias = data.get("alias", "").strip().upper()
     sp_id = _normalize_profile_id(data.get("source_profile_id"))
     dp_id = _normalize_profile_id(data.get("dest_profile_id"))
+    src_path_val = str(data.get("source_path", "") or "").strip()
+    s3_path_val = str(data.get("s3_path", "") or "").strip()
+    ftp_path_val = str(data.get("ftp_path", "") or "").strip()
+    if sp_id:
+        sp = get_profile_by_id(sp_id)
+        if sp:
+            src_path_val = strip_base_path(sp.get("base_path"), src_path_val)
+    if dp_id:
+        dp = get_profile_by_id(dp_id)
+        if dp:
+            s3_path_val = strip_base_path(dp.get("base_path"), s3_path_val)
+            ftp_path_val = strip_base_path(dp.get("base_path"), ftp_path_val)
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -773,7 +806,7 @@ def create_task(data: Dict[str, Any]) -> int:
             str(data.get("source_user", "") or "").strip(),
             data.get("source_pass", "") or "",
             str(data.get("source_key_file", "") or "").strip(),
-            str(data.get("source_path", "") or "").strip(),
+            src_path_val,
             str(data.get("dest_type", "s3") or "s3"),
             str(data.get("s3_provider", "AWS") or "AWS"),
             str(data.get("s3_bucket", "") or "").strip(),
@@ -781,12 +814,12 @@ def create_task(data: Dict[str, Any]) -> int:
             data.get("s3_secret_key", "") or "",
             str(data.get("s3_region", "us-east-1") or "us-east-1").strip(),
             str(data.get("s3_endpoint", "") or "").strip(),
-            str(data.get("s3_path", "") or "").strip(),
+            s3_path_val,
             str(data.get("ftp_host", "") or "").strip(),
             str(data.get("ftp_port", "21") or "21").strip() or "21",
             str(data.get("ftp_user", "") or "").strip(),
             data.get("ftp_pass", "") or "",
-            str(data.get("ftp_path", "") or "").strip(),
+            ftp_path_val,
             str(data.get("date_from", "") or "").strip(),
             str(data.get("date_to", "") or "").strip(),
             1 if str(data.get("organize_by_date", "1")) in ("1", "true", "True") else 0,
@@ -805,6 +838,22 @@ def create_task(data: Dict[str, Any]) -> int:
 def update_task(task_id: int, data: Dict[str, Any]) -> bool:
     with get_db() as conn:
         cursor = conn.cursor()
+        # Resolve effective profile IDs so linked paths are always stored strictly as relative subfolders
+        cursor.execute("SELECT source_profile_id, dest_profile_id FROM sync_tasks WHERE id = ?", (task_id,))
+        cur_row = cursor.fetchone()
+        eff_sp_id = _normalize_profile_id(data["source_profile_id"]) if "source_profile_id" in data else (cur_row["source_profile_id"] if cur_row else None)
+        eff_dp_id = _normalize_profile_id(data["dest_profile_id"]) if "dest_profile_id" in data else (cur_row["dest_profile_id"] if cur_row else None)
+        sp_base = None
+        dp_base = None
+        if eff_sp_id:
+            cursor.execute("SELECT base_path FROM connection_profiles WHERE id = ?", (eff_sp_id,))
+            r = cursor.fetchone()
+            sp_base = r["base_path"] if r else None
+        if eff_dp_id:
+            cursor.execute("SELECT base_path FROM connection_profiles WHERE id = ?", (eff_dp_id,))
+            r = cursor.fetchone()
+            dp_base = r["base_path"] if r else None
+
         fields = [
             "name", "alias", "description",
             "source_type", "source_host", "source_port", "source_user",
@@ -822,6 +871,18 @@ def update_task(task_id: int, data: Dict[str, Any]) -> bool:
                 val = data[f]
                 if f in ("source_profile_id", "dest_profile_id"):
                     val = _normalize_profile_id(val)
+                elif f == "source_path" and eff_sp_id:
+                    val = strip_base_path(sp_base, val)
+                elif f in ("s3_path", "ftp_path") and eff_dp_id:
+                    val = strip_base_path(dp_base, val)
+                elif f in ("date_from", "date_to"):
+                    val = str(val or "").strip()
+                elif f == "source_path" and eff_sp_id:
+                    val = strip_base_path(sp_base, val)
+                elif f in ("s3_path", "ftp_path") and eff_dp_id:
+                    val = strip_base_path(dp_base, val)
+                elif f in ("date_from", "date_to"):
+                    val = str(val or "").strip()
                 elif f == "alias" and val:
                     val = str(val).strip().upper()
                 elif f in ("organize_by_date", "recursive_scan", "auto_start"):
@@ -1189,11 +1250,18 @@ def get_all_task_aliases() -> List[Dict[str, Any]]:
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT DISTINCT alias, name FROM (
-                SELECT alias, name FROM sync_tasks WHERE alias IS NOT NULL AND alias != ''
-                UNION
-                SELECT task_alias as alias, task_alias as name FROM files WHERE task_alias IS NOT NULL AND task_alias != ''
-            ) ORDER BY alias ASC
+            SELECT alias, COALESCE(NULLIF(MAX(task_name), ''), alias) AS name
+            FROM (
+                SELECT UPPER(TRIM(alias)) AS alias, TRIM(name) AS task_name
+                FROM sync_tasks
+                WHERE alias IS NOT NULL AND TRIM(alias) != ''
+                UNION ALL
+                SELECT UPPER(TRIM(task_alias)) AS alias, '' AS task_name
+                FROM files
+                WHERE task_alias IS NOT NULL AND TRIM(task_alias) != ''
+            )
+            GROUP BY alias
+            ORDER BY alias ASC
         """)
         return [dict(r) for r in cursor.fetchall()]
 

@@ -319,12 +319,14 @@ class TestDataSyncApp(unittest.TestCase):
         ]
         database.map_task_files(task_id=102, task_alias="FBE", discovered_files=fbe_files)
 
-        # 3. Check Aliases API
+        # 3. Check Aliases API (must be unique even when sync_tasks name differs from files.task_alias)
+        database.create_task({"alias": "FBE", "name": "Datos FBE Principal", "source_host": "10.0.0.1", "source_user": "u", "auto_start": 0})
         res_aliases = self.client.get("/api/task-aliases")
         self.assertEqual(res_aliases.status_code, 200)
         aliases = [a["alias"] if isinstance(a, dict) else a for a in res_aliases.json()["aliases"]]
         self.assertIn("STRAIN", aliases)
         self.assertIn("FBE", aliases)
+        self.assertEqual(aliases.count("FBE"), 1)
 
         # 4. Filter by STRAIN
         res_strain = self.client.get("/api/files?task_alias=STRAIN")
@@ -1711,6 +1713,99 @@ class TestDataSyncApp(unittest.TestCase):
         self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla", "NAS-A/ETESAL_Acajutla/FBE"), "NAS-A/ETESAL_Acajutla/FBE")
         self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla", ""), "NAS-A/ETESAL_Acajutla")
         self.assertEqual(database.join_remote_path("", "FBE"), "FBE")
+
+    def test_strip_base_path_on_task_create_and_update(self):
+        """Verify full paths and leading slashes are stripped to relative subfolders when linked to a profile."""
+        self.assertEqual(database.strip_base_path("NAS-A/ETESAL_Acajutla", "NAS-A/ETESAL_Acajutla/StrainRate"), "StrainRate")
+        self.assertEqual(database.strip_base_path("NAS-A/ETESAL_Acajutla/", "/nas-a/etesal_acajutla/FBE/"), "FBE")
+        self.assertEqual(database.strip_base_path("NAS-A/ETESAL_Acajutla", "NAS-A\\ETESAL_Acajutla\\FBE"), "FBE")
+        self.assertEqual(database.strip_base_path("NAS-A/ETESAL_Acajutla", "/StrainRate"), "StrainRate")
+        self.assertEqual(database.strip_base_path("NAS-A/ETESAL_Acajutla", "NAS-A/ETESAL_Acajutla"), "")
+        self.assertEqual(database.strip_base_path("", "/FBE/"), "FBE")
+
+        src_pid = database.create_profile({
+            "name": "NAS Base",
+            "role": "source",
+            "conn_type": "sftp",
+            "host": "10.0.0.1",
+            "username": "user",
+            "base_path": "NAS-A/ETESAL_Acajutla"
+        })
+        dst_pid = database.create_profile({
+            "name": "FTP Base",
+            "role": "destination",
+            "conn_type": "ftp",
+            "host": "10.0.0.2",
+            "username": "ftpuser",
+            "base_path": "respaldos/acajutla"
+        })
+
+        task_id = database.create_task({
+            "name": "Test Strip",
+            "alias": "STRIP_TEST",
+            "source_profile_id": src_pid,
+            "source_path": "NAS-A/ETESAL_Acajutla/FBE",
+            "dest_profile_id": dst_pid,
+            "ftp_path": "/respaldos/acajutla/fbe-dest",
+            "auto_start": 0
+        })
+        task = database.get_task_by_id(task_id)
+        self.assertEqual(task["raw_source_path"], "FBE")
+        self.assertEqual(task["source_path"], "NAS-A/ETESAL_Acajutla/FBE")
+        self.assertEqual(task["raw_ftp_path"], "fbe-dest")
+        self.assertEqual(task["ftp_path"], "respaldos/acajutla/fbe-dest")
+
+        database.update_task(task_id, {
+            "source_path": "/NAS-A/ETESAL_Acajutla/StrainRate",
+            "ftp_path": "respaldos/acajutla/strain-dest"
+        })
+        updated = database.get_task_by_id(task_id)
+        self.assertEqual(updated["raw_source_path"], "StrainRate")
+        self.assertEqual(updated["source_path"], "NAS-A/ETESAL_Acajutla/StrainRate")
+        self.assertEqual(updated["raw_ftp_path"], "strain-dest")
+        self.assertEqual(updated["ftp_path"], "respaldos/acajutla/strain-dest")
+
+    def test_date_to_optional_and_clearable(self):
+        """Verify date_to can be omitted, left blank, passed as None, or cleared back to empty string."""
+        res = self.client.post("/api/tasks", json={
+            "alias": "DATE_OPT",
+            "source_host": "10.0.0.5",
+            "source_user": "user",
+            "source_path": "FBE",
+            "date_from": "2026-10-01T08:00",
+            "date_to": "",
+            "auto_start": 0
+        })
+        self.assertEqual(res.status_code, 200)
+        tid = res.json()["task_id"]
+        t = database.get_task_by_id(tid)
+        self.assertEqual(t["date_from"], "2026-10-01T08:00")
+        self.assertEqual(t["date_to"], "")
+
+        # Set date_to then clear it with None and empty string
+        upd1 = self.client.put(f"/api/tasks/{tid}", json={
+            "alias": "DATE_OPT",
+            "source_host": "10.0.0.5",
+            "source_user": "user",
+            "source_path": "FBE",
+            "date_from": "2026-10-01T08:00",
+            "date_to": "2026-10-02T23:59",
+            "auto_start": 0
+        })
+        self.assertEqual(upd1.status_code, 200)
+        self.assertEqual(database.get_task_by_id(tid)["date_to"], "2026-10-02T23:59")
+
+        upd2 = self.client.put(f"/api/tasks/{tid}", json={
+            "alias": "DATE_OPT",
+            "source_host": "10.0.0.5",
+            "source_user": "user",
+            "source_path": "FBE",
+            "date_from": "2026-10-01T08:00",
+            "date_to": None,
+            "auto_start": 0
+        })
+        self.assertEqual(upd2.status_code, 200)
+        self.assertEqual(database.get_task_by_id(tid)["date_to"], "")
 
     def test_connection_profiles_crud_and_task_inheritance(self):
         """Verify general source/destination profiles resolve into linked tasks (FBE & StrainRate)."""

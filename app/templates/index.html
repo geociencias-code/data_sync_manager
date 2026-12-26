@@ -231,6 +231,9 @@
             border-color: hsl(var(--ring));
             box-shadow: 0 0 0 1px hsl(var(--ring));
         }
+        input[type="datetime-local"] {
+            color-scheme: dark;
+        }
 
         .ui-badge {
             display: inline-flex;
@@ -556,35 +559,47 @@
         <!-- ==================== TAB 1: FILES MONITOR ==================== -->
         <section id="tab-content-files" class="space-y-4">
             
-            <!-- Controls bar: Search, Filter, Retry All -->
-            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center flex-wrap gap-2.5 flex-1 min-w-[280px]">
-                    <!-- Search Input -->
+            <!-- Controls bar: Search, Filter, Retry -->
+            <div class="ui-card p-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center flex-wrap gap-2 flex-1 min-w-[260px]">
+                    <!-- Search Input (shadcn) -->
                     <div class="relative flex-1 min-w-[200px]">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                        <input type="text" id="files-search" placeholder="Buscar por nombre, ruta o alias..." oninput="debounceLoadFiles()" class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="files-search" placeholder="Buscar..." oninput="debounceLoadFiles()" class="ui-input pl-9 bg-zinc-950">
                     </div>
 
-                    <!-- Task / Alias Filter -->
-                    <select id="files-alias-filter" onchange="loadFiles(1)" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono">
-                        <option value="all">Todas las Tareas / Alias</option>
-                    </select>
+                    <!-- Alias Filter (shadcn Select) -->
+                    <div class="relative w-40 shrink-0">
+                        <input type="hidden" id="files-alias-filter" value="all">
+                        <button type="button" id="files-alias-select-trigger" onclick="toggleFilterSelect('alias', event)" class="ui-select flex items-center justify-between gap-2 text-left bg-zinc-950">
+                            <span id="files-alias-select-label" class="truncate text-zinc-200">Todos los alias</span>
+                            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+                        </button>
+                        <div id="files-alias-select-menu" class="hidden absolute z-40 left-0 right-0 mt-1 rounded-md border border-border bg-[#0c0c0f] p-1 shadow-xl max-h-56 overflow-y-auto custom-scrollbar"></div>
+                    </div>
 
-                    <!-- Status Filter -->
-                    <select id="files-status-filter" onchange="loadFiles(1)" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
-                        <option value="all">Todos los Estados</option>
-                        <option value="pending">Pendientes</option>
-                        <option value="transferring">Enviándose</option>
-                        <option value="completed">Enviados (Éxito)</option>
-                        <option value="error">Con Error</option>
-                    </select>
+                    <!-- Status Filter (shadcn Select) -->
+                    <div class="relative w-36 shrink-0">
+                        <input type="hidden" id="files-status-filter" value="all">
+                        <button type="button" id="files-status-select-trigger" onclick="toggleFilterSelect('status', event)" class="ui-select flex items-center justify-between gap-2 text-left bg-zinc-950">
+                            <span id="files-status-select-label" class="truncate text-zinc-200">Todos</span>
+                            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+                        </button>
+                        <div id="files-status-select-menu" class="hidden absolute z-40 left-0 right-0 mt-1 rounded-md border border-border bg-[#0c0c0f] p-1 shadow-xl">
+                            <button type="button" onclick="selectFilterOption('status', 'all', 'Todos')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition"><span class="truncate">Todos</span><i data-status-check="all" data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0"></i></button>
+                            <button type="button" onclick="selectFilterOption('status', 'pending', 'Pendientes')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition"><span class="truncate">Pendientes</span><i data-status-check="pending" data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0 hidden"></i></button>
+                            <button type="button" onclick="selectFilterOption('status', 'transferring', 'Enviándose')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition"><span class="truncate">Enviándose</span><i data-status-check="transferring" data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0 hidden"></i></button>
+                            <button type="button" onclick="selectFilterOption('status', 'completed', 'Enviados')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition"><span class="truncate">Enviados</span><i data-status-check="completed" data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0 hidden"></i></button>
+                            <button type="button" onclick="selectFilterOption('status', 'error', 'Error')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition"><span class="truncate">Error</span><i data-status-check="error" data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0 hidden"></i></button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button onclick="retryAllErrors()" class="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reintentar todos los errores
+                    <button onclick="retryAllErrors()" title="Reintentar errores" class="ui-btn ui-btn-outline h-[2.125rem] px-3 text-xs text-rose-400 hover:text-rose-300 hover:border-rose-500/40">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reintentar
                     </button>
-                    <button id="btn-files-refresh-sync" onclick="scanAllTasksOnly()" title="Sincronizar / escanear archivos de todas las tareas sin iniciarlas" aria-label="Sincronizar archivos sin iniciar tareas" class="ui-btn ui-btn-outline h-8 w-8 p-0">
+                    <button id="btn-files-refresh-sync" onclick="scanAllTasksOnly()" title="Sincronizar archivos" aria-label="Sincronizar archivos" class="ui-btn ui-btn-outline h-[2.125rem] w-[2.125rem] p-0">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
@@ -615,14 +630,14 @@
                                 <th class="px-3 py-3 w-8 text-center">
                                     <input type="checkbox" id="check-all-files" onchange="toggleSelectAllFiles(this)" class="rounded bg-slate-950 border-slate-700 text-indigo-600 focus:ring-0 cursor-pointer">
                                 </th>
-                                <th class="px-3 py-3">Tarea / Alias</th>
-                                <th class="px-4 py-3">Ruta / Archivo en SFTP</th>
+                                <th class="px-3 py-3">Alias</th>
+                                <th class="px-4 py-3">Archivo</th>
                                 <th class="px-4 py-3">Tamaño</th>
-                                <th class="px-4 py-3">Estado / Progreso</th>
-                                <th class="px-4 py-3">Última Modificación</th>
+                                <th class="px-4 py-3">Estado</th>
+                                <th class="px-4 py-3">Fecha</th>
                                 <th class="px-4 py-3">Intentos</th>
-                                <th class="px-4 py-3">Resultado / Error</th>
-                                <th class="px-4 py-3 text-right">Acción</th>
+                                <th class="px-4 py-3">Detalle</th>
+                                <th class="px-4 py-3 text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="files-table-body" class="divide-y divide-slate-800/60 font-mono text-[11px]">
@@ -710,14 +725,9 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="switchTab('connections')" class="ui-btn ui-btn-outline">
-                        <i data-lucide="plug" class="w-3.5 h-3.5"></i> Orígenes y Destinos
-                    </button>
-                    <button onclick="openCreateTaskModal()" class="ui-btn ui-btn-primary">
-                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Crear Tarea
-                    </button>
-                </div>
+                <button onclick="openCreateTaskModal()" title="Crear tarea" aria-label="Crear tarea" class="ui-btn ui-btn-primary h-8 w-8 p-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
             </div>
 
             <!-- Tasks Table Container -->
@@ -808,7 +818,7 @@
                         <label class="block text-[11px] font-medium text-zinc-300">Agregar sismo manualmente</label>
                         <div class="flex items-center gap-2">
                             <input type="datetime-local" id="events-add-datetime" step="1" class="ui-input font-mono flex-1 min-w-0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addEventToList();}">
-                            <input type="text" id="events-add-label" placeholder="Etiqueta (ej. M4.5)" class="ui-input w-36 shrink-0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addEventToList();}">
+                            <input type="text" id="events-add-label" placeholder="Etiqueta" class="ui-input w-36 shrink-0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addEventToList();}">
                             <button type="button" onclick="addEventToList()" title="Agregar sismo a la lista" aria-label="Agregar sismo" class="ui-btn ui-btn-secondary h-[2.125rem] w-[2.125rem] p-0 shrink-0">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                             </button>
@@ -1090,14 +1100,14 @@
                             <label class="block text-xs font-semibold text-slate-300 mb-1">
                                 Alias <span class="text-rose-400">*</span>
                             </label>
-                            <input type="text" id="task-alias" required oninput="onTaskAliasInput()" placeholder="Ej: STRAIN o FBE" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white uppercase font-mono tracking-wider focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="task-alias" required oninput="onTaskAliasInput()" placeholder="Alias" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white uppercase font-mono tracking-wider focus:outline-none focus:border-indigo-500">
                             <p class="text-[10px] text-slate-500 mt-1">Identificador único de la tarea.</p>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-semibold text-slate-300 mb-1">
                                 Descripción
                             </label>
-                            <input type="text" id="task-name" placeholder="Opcional (si se deja vacío usa el Alias)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="task-name" placeholder="Descripción opcional" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
 
@@ -1136,7 +1146,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                                 <div class="sm:col-span-3">
                                     <label class="block text-[11px] text-slate-400 mb-1">Host / IP del NAS</label>
-                                    <input type="text" id="task-source-host" required placeholder="192.168.1.100 o nas.local" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="text" id="task-source-host" required placeholder="Host o IP" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
@@ -1147,23 +1157,23 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Usuario SFTP</label>
-                                    <input type="text" id="task-source-user" required placeholder="admin / usuario" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="text" id="task-source-user" required placeholder="Usuario" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Contraseña SFTP</label>
-                                    <input type="password" id="task-source-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="password" id="task-source-pass" placeholder="Contraseña" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                             </div>
 
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Ruta Clave Privada SSH (Opcional)</label>
-                                <input type="text" id="task-source-key-file" placeholder="/Users/usuario/.ssh/id_rsa" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                <input type="text" id="task-source-key-file" placeholder="Ruta de llave privada" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                             </div>
                         </div>
 
                         <div>
                             <label id="task-source-path-label" class="block text-[11px] text-zinc-400 mb-1">Subcarpeta en Origen</label>
-                            <input type="text" id="task-source-path" oninput="taskSourcePathManuallyEdited = true;" placeholder="Se autocompleta con el Alias" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                            <input type="text" id="task-source-path" oninput="onTaskSourcePathInput()" placeholder="Subcarpeta" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                         </div>
                     </div>
 
@@ -1219,18 +1229,18 @@
                                     </div>
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Endpoint (MinIO / RustFS / R2)</label>
-                                        <input type="text" id="task-s3-endpoint" placeholder="https://s3.ejemplo.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="text" id="task-s3-endpoint" placeholder="URL del endpoint" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Access Key ID</label>
-                                        <input type="text" id="task-s3-access-key" placeholder="AKIAIOSFODNN7EXAMPLE" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="text" id="task-s3-access-key" placeholder="Access Key" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Secret Access Key</label>
-                                        <input type="password" id="task-s3-secret-key" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="password" id="task-s3-secret-key" placeholder="Secret Key" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Región</label>
@@ -1241,12 +1251,12 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Bucket Específico de esta Tarea</label>
-                                    <input type="text" id="task-s3-bucket" placeholder="acajutla-fbe o acajutla-strainrate" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Bucket</label>
+                                    <input type="text" id="task-s3-bucket" placeholder="Nombre del bucket" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino / Prefijo (Opcional)</label>
-                                    <input type="text" id="task-s3-path" placeholder="respaldos/strain" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="text" id="task-s3-path" oninput="onTaskDestPathInput('task-s3-path')" placeholder="Prefijo o subcarpeta" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                             </div>
                         </div>
@@ -1257,7 +1267,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                                     <div class="sm:col-span-3">
                                         <label class="block text-[11px] text-slate-400 mb-1">Servidor FTP (Host/IP)</label>
-                                        <input type="text" id="task-ftp-host" placeholder="ftp.midominio.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="text" id="task-ftp-host" placeholder="Host o IP" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
@@ -1268,18 +1278,18 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Usuario FTP</label>
-                                        <input type="text" id="task-ftp-user" placeholder="ftpuser" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="text" id="task-ftp-user" placeholder="Usuario" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] text-slate-400 mb-1">Contraseña FTP</label>
-                                        <input type="password" id="task-ftp-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                        <input type="password" id="task-ftp-pass" placeholder="Contraseña" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                     </div>
                                 </div>
                             </div>
 
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino en FTP</label>
-                                <input type="text" id="task-ftp-path" placeholder="acajutla-fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                <input type="text" id="task-ftp-path" oninput="onTaskDestPathInput('task-ftp-path')" placeholder="Subcarpeta" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                             </div>
                         </div>
                     </div>
@@ -1349,20 +1359,20 @@
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <label for="task-date-from" class="text-[11px] font-medium text-zinc-400">Desde</label>
-                                    <button type="button" onclick="document.getElementById('task-date-from').value=''" title="Limpiar" aria-label="Limpiar fecha desde" class="text-zinc-500 hover:text-zinc-200 transition">
+                                    <button type="button" onclick="clearTaskDate('task-date-from')" title="Limpiar" aria-label="Limpiar fecha desde" class="p-0.5 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition">
                                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </div>
-                                <input type="datetime-local" id="task-date-from" class="ui-input font-mono">
+                                <input type="datetime-local" id="task-date-from" step="60" class="ui-input font-mono">
                             </div>
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between">
-                                    <label for="task-date-to" class="text-[11px] font-medium text-zinc-400">Hasta</label>
-                                    <button type="button" onclick="document.getElementById('task-date-to').value=''" title="Limpiar" aria-label="Limpiar fecha hasta" class="text-zinc-500 hover:text-zinc-200 transition">
+                                    <label for="task-date-to" class="text-[11px] font-medium text-zinc-400">Hasta <span class="text-zinc-600 font-normal">(opcional)</span></label>
+                                    <button type="button" onclick="clearTaskDate('task-date-to')" title="Limpiar" aria-label="Limpiar fecha hasta" class="p-0.5 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition">
                                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </div>
-                                <input type="datetime-local" id="task-date-to" class="ui-input font-mono">
+                                <input type="datetime-local" id="task-date-to" step="60" class="ui-input font-mono">
                             </div>
                         </div>
                     </div>
@@ -1409,7 +1419,7 @@
                 <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 custom-scrollbar">
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Perfil <span class="text-rose-400">*</span></label>
-                        <input type="text" id="profile-name" required placeholder="Ej: NAS Acajutla o Servidor S3 Principal" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <input type="text" id="profile-name" required placeholder="Nombre" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
                     </div>
 
                     <div id="profile-dest-type-row" class="hidden">
@@ -1425,7 +1435,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                             <div class="sm:col-span-3">
                                 <label class="block text-[11px] text-slate-400 mb-1">Host / IP</label>
-                                <input type="text" id="profile-host" placeholder="192.168.0.11" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                                <input type="text" id="profile-host" placeholder="Host o IP" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
@@ -1435,16 +1445,16 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Usuario</label>
-                                <input type="text" id="profile-username" placeholder="usuario" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                                <input type="text" id="profile-username" placeholder="Usuario" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Contraseña</label>
-                                <input type="password" id="profile-password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                                <input type="password" id="profile-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                             </div>
                         </div>
                         <div id="profile-key-row">
                             <label class="block text-[11px] text-slate-400 mb-1">Clave Privada SSH (Opcional)</label>
-                            <input type="text" id="profile-key-file" placeholder="/Users/usuario/.ssh/id_rsa" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="profile-key-file" placeholder="Ruta de llave privada" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
 
@@ -1469,28 +1479,28 @@
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Endpoint (MinIO / RustFS / R2)</label>
-                            <input type="text" id="profile-s3-endpoint" placeholder="http://s3-rustfs.ejemplo.com" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="profile-s3-endpoint" placeholder="URL del endpoint" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Access Key ID</label>
-                                <input type="text" id="profile-s3-access-key" placeholder="AKIA..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                                <input type="text" id="profile-s3-access-key" placeholder="Access Key" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Secret Access Key</label>
-                                <input type="password" id="profile-s3-secret-key" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                                <input type="password" id="profile-s3-secret-key" placeholder="Secret Key" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                             </div>
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Bucket por defecto (Opcional)</label>
-                            <input type="text" id="profile-s3-bucket" placeholder="Se puede sobrescribir en cada tarea" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="profile-s3-bucket" placeholder="Bucket predeterminado" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
 
                     <div>
                         <label id="profile-base-path-label" class="block text-[11px] text-slate-400 mb-1">Ruta Base (Opcional)</label>
-                        <input type="text" id="profile-base-path" placeholder="Ej: NAS-A/ETESAL_Acajutla" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                        <p id="profile-base-path-hint" class="text-[10px] text-slate-500 mt-1">Las tareas añadirán su subcarpeta (ej. FBE → NAS-A/ETESAL_Acajutla/FBE).</p>
+                        <input type="text" id="profile-base-path" placeholder="Ruta base" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                        <p id="profile-base-path-hint" class="text-[10px] text-slate-500 mt-1">Las tareas añadirán su subcarpeta relativa.</p>
                     </div>
                 </div>
 
@@ -2337,31 +2347,76 @@
             }
         }
 
-        // Load Task Aliases for Filter Dropdown
+        // Load Task Aliases for shadcn Filter Dropdown (deduplicated by alias)
         async function loadAliases() {
             try {
                 const res = await fetch('/api/task-aliases');
                 if (!res.ok) return;
                 const data = await res.json();
-                const select = document.getElementById('files-alias-filter');
-                if (!select) return;
+                const hiddenInput = document.getElementById('files-alias-filter');
+                const menu = document.getElementById('files-alias-select-menu');
+                const labelEl = document.getElementById('files-alias-select-label');
+                if (!hiddenInput || !menu) return;
 
-                const currentVal = select.value;
-                const aliases = data.aliases || [];
+                const currentVal = (hiddenInput.value || 'all').toUpperCase();
+                const seen = new Set();
+                const uniqueAliases = [];
+                for (const a of (data.aliases || [])) {
+                    const raw = (typeof a === 'object' && a !== null) ? a.alias : a;
+                    const alias = String(raw || '').trim().toUpperCase();
+                    if (alias && !seen.has(alias)) {
+                        seen.add(alias);
+                        uniqueAliases.push(alias);
+                    }
+                }
+                uniqueAliases.sort();
 
-                select.innerHTML = `<option value="all">Todas las Tareas / Alias</option>` + 
-                    aliases.map(a => {
-                        const val = (typeof a === 'object' && a !== null) ? a.alias : a;
-                        const label = (typeof a === 'object' && a !== null && a.name && a.name !== a.alias) ? `${a.alias} (${a.name})` : val;
-                        return `<option value="${val}">${label}</option>`;
+                const activeVal = uniqueAliases.includes(currentVal) ? currentVal : 'all';
+                hiddenInput.value = activeVal;
+                if (labelEl) labelEl.textContent = activeVal === 'all' ? 'Todos los alias' : activeVal;
+
+                const itemCls = 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition';
+                const checkIcon = (active) => active ? '<i data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0"></i>' : '<span class="w-3.5 shrink-0"></span>';
+
+                menu.innerHTML = `<button type="button" onclick="selectFilterOption('alias', 'all', 'Todos los alias')" class="${itemCls}"><span class="truncate">Todos los alias</span>${checkIcon(activeVal === 'all')}</button>` +
+                    uniqueAliases.map(al => {
+                        const safe = escapeHtml(al);
+                        return `<button type="button" onclick="selectFilterOption('alias', '${safe.replace(/'/g, '&#39;')}', '${safe.replace(/'/g, '&#39;')}')" class="${itemCls}"><span class="truncate font-mono">${safe}</span>${checkIcon(activeVal === al)}</button>`;
                     }).join('');
 
-                if (aliases.some(a => ((typeof a === 'object' && a !== null ? a.alias : a) === currentVal))) {
-                    select.value = currentVal;
-                }
+                lucide.createIcons({ root: menu });
             } catch (err) {
                 console.error("Error loading aliases:", err);
             }
+        }
+
+        function toggleFilterSelect(kind, event) {
+            if (event) event.stopPropagation();
+            const menuId = kind === 'alias' ? 'files-alias-select-menu' : 'files-status-select-menu';
+            const otherId = kind === 'alias' ? 'files-status-select-menu' : 'files-alias-select-menu';
+            document.getElementById(otherId)?.classList.add('hidden');
+            document.getElementById('task-source-select-menu')?.classList.add('hidden');
+            document.getElementById('task-dest-select-menu')?.classList.add('hidden');
+            document.getElementById(menuId)?.classList.toggle('hidden');
+        }
+
+        function selectFilterOption(kind, value, label) {
+            const inputId = kind === 'alias' ? 'files-alias-filter' : 'files-status-filter';
+            const labelId = kind === 'alias' ? 'files-alias-select-label' : 'files-status-select-label';
+            const input = document.getElementById(inputId);
+            const labelEl = document.getElementById(labelId);
+            if (input) input.value = value;
+            if (labelEl) labelEl.textContent = label;
+
+            if (kind === 'status') {
+                document.querySelectorAll('#files-status-select-menu [data-status-check]').forEach(icon => {
+                    icon.classList.toggle('hidden', icon.getAttribute('data-status-check') !== value);
+                });
+            } else {
+                loadAliases();
+            }
+            closeAllShadcnSelects();
+            loadFiles(1);
         }
 
         // Load Files Table
@@ -2526,6 +2581,27 @@
             lucide.createIcons();
         }
 
+        function normalizeDatetimeLocal(val, defaultTime = '00:00') {
+            let s = String(val || '').trim().replace(' ', 'T');
+            if (!s) return '';
+            if (s.length === 10 && s.includes('-')) return `${s}T${defaultTime}`;
+            if (s.length >= 16) return s.slice(0, 16);
+            return s;
+        }
+
+        function clearTaskDate(elId) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            // Toggle type briefly so Safari/Chrome also drop partial badInput drafts
+            const prevType = el.type;
+            el.type = 'text';
+            el.value = '';
+            el.defaultValue = '';
+            el.type = prevType;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
         function openCreateTaskModal() {
             taskSourcePathManuallyEdited = false;
             document.getElementById('task-modal-title').innerText = "Nueva Tarea de Sincronización";
@@ -2539,8 +2615,8 @@
             document.getElementById('task-auto-start').checked = true;
             document.getElementById('task-recursive-scan').checked = true;
             document.getElementById('task-organize-by-date').checked = true;
-            document.getElementById('task-date-from').value = '';
-            document.getElementById('task-date-to').value = '';
+            clearTaskDate('task-date-from');
+            clearTaskDate('task-date-to');
             populateTaskProfileSelects('', '');
             onTaskSourceProfileChange();
             setTaskDestType('s3');
@@ -2602,12 +2678,10 @@
                 document.getElementById('task-organize-by-date').checked = (t.organize_by_date === undefined || t.organize_by_date === 1 || t.organize_by_date === '1');
 
                 // Date range filters
-                let dFrom = t.date_from || '';
-                if (dFrom && dFrom.length === 10) dFrom += 'T00:00';
-                let dTo = t.date_to || '';
-                if (dTo && dTo.length === 10) dTo += 'T23:59';
-                document.getElementById('task-date-from').value = dFrom;
-                document.getElementById('task-date-to').value = dTo;
+                clearTaskDate('task-date-from');
+                clearTaskDate('task-date-to');
+                document.getElementById('task-date-from').value = normalizeDatetimeLocal(t.date_from, '00:00');
+                document.getElementById('task-date-to').value = normalizeDatetimeLocal(t.date_to, '23:59');
 
                 const modal = document.getElementById('task-modal');
                 modal.classList.remove('hidden');
@@ -2891,10 +2965,10 @@
                         <table class="w-full text-left text-xs text-zinc-300">
                             <thead class="bg-zinc-900/70 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-border">
                                 <tr>
-                                    <th class="px-4 py-3 font-medium">Alias / Tarea</th>
-                                    <th class="px-4 py-3 font-medium">Origen (SFTP)</th>
+                                    <th class="px-4 py-3 font-medium">Alias</th>
+                                    <th class="px-4 py-3 font-medium">Origen</th>
                                     <th class="px-4 py-3 font-medium">Destino</th>
-                                    <th class="px-3 py-3 font-medium">Configuración</th>
+                                    <th class="px-3 py-3 font-medium">Ajustes</th>
                                     <th class="px-3 py-3 font-medium">Estado</th>
                                     <th class="px-4 py-3 font-medium text-right">Acciones</th>
                                 </tr>
@@ -3589,6 +3663,47 @@
 
         let taskSourcePathManuallyEdited = false;
 
+        function stripClientBasePath(base, path) {
+            const raw = String(path || '').trim().replace(/\\/g, '/');
+            if (!raw) return '';
+            const cleanPath = raw.replace(/^\/+|\/+$/g, '');
+            const cleanBase = String(base || '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+            if (!cleanBase) return cleanPath;
+            if (cleanPath.toLowerCase() === cleanBase.toLowerCase()) return '';
+            if (cleanPath.toLowerCase().startsWith(cleanBase.toLowerCase() + '/')) {
+                return cleanPath.slice(cleanBase.length + 1).replace(/^\/+|\/+$/g, '');
+            }
+            return cleanPath;
+        }
+
+        function onTaskSourcePathInput() {
+            taskSourcePathManuallyEdited = true;
+            const pid = document.getElementById('task-source-profile-id')?.value;
+            if (!pid) return;
+            const p = allProfiles.find(x => String(x.id) === String(pid));
+            const el = document.getElementById('task-source-path');
+            if (!el) return;
+            const raw = el.value;
+            const stripped = stripClientBasePath(p ? p.base_path : '', raw);
+            // Strip only if user pasted base_path prefix or leading slash
+            if (raw.startsWith('/') || raw.includes('\\') || (p && p.base_path && raw.toLowerCase().replace(/^\/+/, '').startsWith(String(p.base_path).replace(/^\/+|\/+$/g, '').toLowerCase() + '/'))) {
+                el.value = stripped;
+            }
+        }
+
+        function onTaskDestPathInput(elId) {
+            const pid = document.getElementById('task-dest-profile-id')?.value;
+            if (!pid) return;
+            const p = allProfiles.find(x => String(x.id) === String(pid));
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const raw = el.value;
+            const stripped = stripClientBasePath(p ? p.base_path : '', raw);
+            if (raw.startsWith('/') || raw.includes('\\') || (p && p.base_path && raw.toLowerCase().replace(/^\/+/, '').startsWith(String(p.base_path).replace(/^\/+|\/+$/g, '').toLowerCase() + '/'))) {
+                el.value = stripped;
+            }
+        }
+
         function onTaskAliasInput() {
             if (taskSourcePathManuallyEdited) return;
             const aliasRaw = (document.getElementById('task-alias')?.value || '').trim();
@@ -3601,6 +3716,8 @@
         function closeAllShadcnSelects() {
             document.getElementById('task-source-select-menu')?.classList.add('hidden');
             document.getElementById('task-dest-select-menu')?.classList.add('hidden');
+            document.getElementById('files-alias-select-menu')?.classList.add('hidden');
+            document.getElementById('files-status-select-menu')?.classList.add('hidden');
         }
 
         function toggleShadcnSelect(kind, event) {
@@ -3627,7 +3744,9 @@
 
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#task-source-select-trigger') && !e.target.closest('#task-source-select-menu') &&
-                !e.target.closest('#task-dest-select-trigger') && !e.target.closest('#task-dest-select-menu')) {
+                !e.target.closest('#task-dest-select-trigger') && !e.target.closest('#task-dest-select-menu') &&
+                !e.target.closest('#files-alias-select-trigger') && !e.target.closest('#files-alias-select-menu') &&
+                !e.target.closest('#files-status-select-trigger') && !e.target.closest('#files-status-select-menu')) {
                 closeAllShadcnSelects();
             }
         });
@@ -3673,12 +3792,17 @@
             const hostEl = document.getElementById('task-source-host');
             const userEl = document.getElementById('task-source-user');
             const pathLabel = document.getElementById('task-source-path-label');
+            const srcPathEl = document.getElementById('task-source-path');
 
             if (pid) {
+                const p = allProfiles.find(x => String(x.id) === String(pid));
                 manual.classList.add('hidden');
                 hostEl.required = false;
                 userEl.required = false;
                 pathLabel.innerText = 'Subcarpeta en Origen';
+                if (srcPathEl && srcPathEl.value) {
+                    srcPathEl.value = stripClientBasePath(p ? p.base_path : '', srcPathEl.value);
+                }
             } else {
                 manual.classList.remove('hidden');
                 hostEl.required = true;
@@ -3701,6 +3825,10 @@
                     toggle.classList.add('hidden');
                     s3Creds.classList.add('hidden');
                     ftpCreds.classList.add('hidden');
+                    const s3PathEl = document.getElementById('task-s3-path');
+                    const ftpPathEl = document.getElementById('task-ftp-path');
+                    if (s3PathEl && s3PathEl.value) s3PathEl.value = stripClientBasePath(p.base_path, s3PathEl.value);
+                    if (ftpPathEl && ftpPathEl.value) ftpPathEl.value = stripClientBasePath(p.base_path, ftpPathEl.value);
                 }
             } else {
                 toggle.classList.remove('hidden');
@@ -3737,8 +3865,8 @@
                 if (type === 'sftp') {
                     keyRow.classList.remove('hidden');
                     if (!portEl.value || portEl.value === '21') portEl.value = '22';
-                    baseLabel.innerText = 'Ruta Base en NAS (Opcional)';
-                    baseHint.innerText = 'Ej: NAS-A/ETESAL_Acajutla → en cada tarea indicas solo FBE o StrainRate.';
+                    baseLabel.innerText = 'Ruta Base en Origen (Opcional)';
+                    baseHint.innerText = 'Las tareas añadirán su subcarpeta relativa.';
                 } else {
                     keyRow.classList.add('hidden');
                     if (!portEl.value || portEl.value === '22') portEl.value = '21';
