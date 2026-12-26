@@ -290,6 +290,43 @@
             background-color: hsl(240 4% 9%);
         }
 
+        /* shadcn/ui Toggle Switch */
+        .ui-switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 2.25rem;
+            height: 1.25rem;
+            flex-shrink: 0;
+            border-radius: 9999px;
+            background-color: #27272a;
+            border: 1px solid #3f3f46;
+            transition: background-color 160ms ease, border-color 160ms ease;
+            cursor: pointer;
+        }
+        .ui-switch::after {
+            content: '';
+            position: absolute;
+            left: 2px;
+            width: 0.875rem;
+            height: 0.875rem;
+            border-radius: 9999px;
+            background-color: #fafafa;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+            transition: transform 160ms ease, background-color 160ms ease;
+        }
+        .peer:checked + .ui-switch {
+            background-color: #fafafa;
+            border-color: #fafafa;
+        }
+        .peer:checked + .ui-switch::after {
+            transform: translateX(1rem);
+            background-color: #18181b;
+        }
+        .peer:focus-visible + .ui-switch {
+            box-shadow: 0 0 0 2px #09090b, 0 0 0 3px #d4d4d8;
+        }
+
         /* High-contrast shadcn primary buttons wherever legacy bg-indigo-600 was used */
         button.bg-indigo-600,
         a.bg-indigo-600 {
@@ -1033,7 +1070,7 @@
                     </div>
                     <div>
                         <h3 id="task-modal-title" class="text-sm sm:text-base font-bold text-white">Nueva Tarea de Sincronización</h3>
-                        <p class="text-[11px] sm:text-xs text-slate-400">Configura un flujo independiente de sincronización desde el NAS hacia S3 o FTP</p>
+                        <p class="text-[11px] sm:text-xs text-slate-400">Configura el origen, destino y programación.</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition">
@@ -1051,14 +1088,14 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1">
-                                Alias / Etiqueta <span class="text-rose-400">*</span>
+                                Alias <span class="text-rose-400">*</span>
                             </label>
-                            <input type="text" id="task-alias" required placeholder="Ej: STRAIN o FBE" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white uppercase font-mono tracking-wider focus:outline-none focus:border-indigo-500">
-                            <p class="text-[10px] text-slate-500 mt-1">Identificador único (etiqueta los archivos en la tabla).</p>
+                            <input type="text" id="task-alias" required oninput="onTaskAliasInput()" placeholder="Ej: STRAIN o FBE" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white uppercase font-mono tracking-wider focus:outline-none focus:border-indigo-500">
+                            <p class="text-[10px] text-slate-500 mt-1">Identificador único de la tarea.</p>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-semibold text-slate-300 mb-1">
-                                Nombre Descriptivo <span class="text-[10px] font-normal text-zinc-500">(Opcional)</span>
+                                Descripción
                             </label>
                             <input type="text" id="task-name" placeholder="Opcional (si se deja vacío usa el Alias)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
                         </div>
@@ -1067,32 +1104,33 @@
                     <!-- Source SFTP Section -->
                     <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
-                            <div class="flex items-center gap-2 text-xs font-bold text-indigo-300">
-                                <i data-lucide="server" class="w-4 h-4"></i> Origen SFTP (Servidor NAS)
+                            <div class="flex items-center gap-2 text-xs font-bold text-zinc-100">
+                                <i data-lucide="server" class="w-4 h-4"></i> Origen
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" onclick="pingCurrentModalTask('source')" class="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-medium transition">
-                                    <i data-lucide="server" class="w-3.5 h-3.5"></i> Ping Origen
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="pingCurrentModalTask('source')" title="Ping Origen" aria-label="Ping Origen" class="ui-btn ui-btn-outline h-8 w-8 p-0 text-emerald-400 hover:text-emerald-300">
+                                    <i data-lucide="activity" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" onclick="scanCurrentTaskPreview()" class="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-lg text-xs font-medium transition">
-                                    <i data-lucide="scan" class="w-3.5 h-3.5"></i> Escanear Archivos en NAS
+                                <button type="button" onclick="scanCurrentTaskPreview()" title="Escanear archivos en NAS" aria-label="Escanear archivos en NAS" class="ui-btn ui-btn-outline h-8 w-8 p-0">
+                                    <i data-lucide="scan" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-                            <div class="sm:col-span-2">
-                                <label class="block text-[11px] font-semibold text-emerald-300 mb-1">Conexión General de Origen</label>
-                                <select id="task-source-profile-id" onchange="onTaskSourceProfileChange()" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                                    <option value="">Configuración manual (personalizada)</option>
-                                </select>
+                        <div class="flex items-end gap-2">
+                            <div class="flex-1 min-w-0 relative">
+                                <label class="block text-[11px] font-medium text-zinc-300 mb-1">Origen</label>
+                                <input type="hidden" id="task-source-profile-id" value="">
+                                <button type="button" id="task-source-select-trigger" onclick="toggleShadcnSelect('source', event)" class="ui-select flex items-center justify-between gap-2 text-left bg-zinc-950">
+                                    <span id="task-source-select-label" class="truncate text-zinc-200">Manual</span>
+                                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+                                </button>
+                                <div id="task-source-select-menu" class="hidden absolute z-50 left-0 right-0 mt-1 rounded-md border border-border bg-[#0c0c0f] p-1 shadow-xl max-h-52 overflow-y-auto custom-scrollbar"></div>
                             </div>
-                            <button type="button" onclick="openProfileModal('source', null, true)" class="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-medium transition">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo Origen General
+                            <button type="button" onclick="openProfileModal('source', null, true)" title="Nuevo origen" aria-label="Nuevo origen" class="ui-btn ui-btn-outline h-[2.125rem] w-[2.125rem] p-0 shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-
-                        <div id="task-source-profile-summary" class="hidden p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-[11px] text-emerald-200 font-mono"></div>
 
                         <div id="task-source-manual-fields" class="space-y-2.5">
                             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -1124,10 +1162,8 @@
                         </div>
 
                         <div>
-                            <label id="task-source-path-label" class="block text-[11px] text-slate-400 mb-1">Ruta de Carpeta en NAS</label>
-                            <input type="text" id="task-source-path" oninput="updateTaskPathPreviews()" placeholder="NAS-A/ETESAL_Acajutla/FBE o solo FBE si usas perfil" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                            <div id="task-source-full-preview" class="text-[10px] text-emerald-400 font-mono mt-1 hidden"></div>
-                            <span class="text-[10px] text-slate-500">Si usas un origen general, escribe solo la subcarpeta (ej. <code>FBE</code> o <code>StrainRate</code>).</span>
+                            <label id="task-source-path-label" class="block text-[11px] text-zinc-400 mb-1">Subcarpeta en Origen</label>
+                            <input type="text" id="task-source-path" oninput="taskSourcePathManuallyEdited = true;" placeholder="Se autocompleta con el Alias" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                         </div>
                     </div>
 
@@ -1137,12 +1173,12 @@
                             <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
                                 <i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i> Destino de Sincronización
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" onclick="testCurrentModalDest()" class="flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-medium transition">
-                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Probar Destino
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="testCurrentModalDest()" title="Probar Destino" aria-label="Probar Destino" class="ui-btn ui-btn-outline h-8 w-8 p-0 text-amber-400 hover:text-amber-300">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" onclick="pingCurrentModalTask('destination')" class="flex items-center gap-1.5 px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-medium transition">
-                                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Ping Destino
+                                <button type="button" onclick="pingCurrentModalTask('destination')" title="Ping Destino" aria-label="Ping Destino" class="ui-btn ui-btn-outline h-8 w-8 p-0 text-sky-400 hover:text-sky-300">
+                                    <i data-lucide="activity" class="w-3.5 h-3.5"></i>
                                 </button>
                                 <div id="task-dest-type-toggle" class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
                                     <button type="button" id="task-btn-dest-s3" onclick="setTaskDestType('s3')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition">Amazon S3 / MinIO</button>
@@ -1151,19 +1187,20 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-                            <div class="sm:col-span-2">
-                                <label class="block text-[11px] font-semibold text-sky-300 mb-1">Conexión General de Destino</label>
-                                <select id="task-dest-profile-id" onchange="onTaskDestProfileChange()" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                                    <option value="">Configuración manual (personalizada)</option>
-                                </select>
+                        <div class="flex items-end gap-2">
+                            <div class="flex-1 min-w-0 relative">
+                                <label class="block text-[11px] font-medium text-zinc-300 mb-1">Destino</label>
+                                <input type="hidden" id="task-dest-profile-id" value="">
+                                <button type="button" id="task-dest-select-trigger" onclick="toggleShadcnSelect('dest', event)" class="ui-select flex items-center justify-between gap-2 text-left bg-zinc-950">
+                                    <span id="task-dest-select-label" class="truncate text-zinc-200">Manual</span>
+                                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+                                </button>
+                                <div id="task-dest-select-menu" class="hidden absolute z-50 left-0 right-0 mt-1 rounded-md border border-border bg-[#0c0c0f] p-1 shadow-xl max-h-52 overflow-y-auto custom-scrollbar"></div>
                             </div>
-                            <button type="button" onclick="openProfileModal('destination', null, true)" class="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-medium transition">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo Destino General
+                            <button type="button" onclick="openProfileModal('destination', null, true)" title="Nuevo destino" aria-label="Nuevo destino" class="ui-btn ui-btn-outline h-[2.125rem] w-[2.125rem] p-0 shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-
-                        <div id="task-dest-profile-summary" class="hidden p-2.5 rounded-lg bg-sky-950/30 border border-sky-500/30 text-[11px] text-sky-200 font-mono"></div>
 
                         <!-- Destination S3 Fields -->
                         <div id="task-dest-s3-section" class="space-y-2.5">
@@ -1205,14 +1242,13 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Bucket Específico de esta Tarea</label>
-                                    <input type="text" id="task-s3-bucket" oninput="updateTaskPathPreviews()" placeholder="acajutla-fbe o acajutla-strainrate" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="text" id="task-s3-bucket" placeholder="acajutla-fbe o acajutla-strainrate" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino / Prefijo (Opcional)</label>
-                                    <input type="text" id="task-s3-path" oninput="updateTaskPathPreviews()" placeholder="respaldos/strain" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <input type="text" id="task-s3-path" placeholder="respaldos/strain" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                             </div>
-                            <div id="task-s3-full-preview" class="text-[10px] text-sky-400 font-mono hidden"></div>
                         </div>
 
                         <!-- Destination FTP Fields -->
@@ -1243,95 +1279,90 @@
 
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino en FTP</label>
-                                <input type="text" id="task-ftp-path" oninput="updateTaskPathPreviews()" placeholder="acajutla-fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                <div id="task-ftp-full-preview" class="text-[10px] text-sky-400 font-mono mt-1 hidden"></div>
+                                <input type="text" id="task-ftp-path" placeholder="acajutla-fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                             </div>
                         </div>
                     </div>
 
                     <!-- Sync Execution Settings -->
-                    <div class="space-y-3 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1">Intervalo</label>
-                                <div class="flex items-center gap-1.5">
-                                    <input type="number" id="task-sync-interval" value="60" min="5" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                    <span class="text-xs text-slate-400">seg</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1" title="Solo sincroniza archivos con antigüedad mayor a este tiempo para evitar leer mientras el interrogador aún los escribe">Antigüedad</label>
-                                <div class="flex items-center gap-1.5">
-                                    <input type="number" id="task-min-file-age" value="2" min="0" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                    <span class="text-xs text-slate-400">min</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1" title="Cantidad de archivos que se transfieren simultáneamente en paralelo (1 a 50)">Simultáneos</label>
-                                <div class="flex items-center gap-1.5">
-                                    <input type="number" id="task-max-concurrent-transfers" value="1" min="1" max="50" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                    <span class="text-[10px] text-slate-400">1-50</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1" title="Cantidad máxima de archivos a transferir en cada ciclo. 0 = sin límite (envía todos los pendientes)">Por Ciclo</label>
-                                <div class="flex items-center gap-1.5">
-                                    <input type="number" id="task-max-files-per-cycle" value="0" min="0" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                    <span class="text-[10px] text-slate-400">0=todos</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center pt-2 sm:pt-4">
-                                <label class="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer">
-                                    <input type="checkbox" id="task-auto-start" checked class="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0">
-                                    <span>Auto-iniciar</span>
+                    <div class="rounded-lg border border-border bg-zinc-950/60 p-4 space-y-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="space-y-1.5 min-w-0">
+                                <label for="task-sync-interval" class="flex items-baseline justify-between gap-1 text-[11px] font-medium text-zinc-300">
+                                    <span>Intervalo</span>
+                                    <span class="text-[10px] font-mono text-zinc-500">seg</span>
                                 </label>
+                                <input type="number" id="task-sync-interval" value="60" min="5" class="ui-input font-mono">
                             </div>
-                            <div class="flex items-center pt-2 sm:pt-4">
-                                <label class="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer">
-                                    <input type="checkbox" id="task-recursive-scan" checked class="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0">
-                                    <span>Recursivo</span>
+                            <div class="space-y-1.5 min-w-0">
+                                <label for="task-min-file-age" class="flex items-baseline justify-between gap-1 text-[11px] font-medium text-zinc-300" title="Antigüedad mínima del archivo antes de enviarlo">
+                                    <span>Antigüedad</span>
+                                    <span class="text-[10px] font-mono text-zinc-500">min</span>
                                 </label>
+                                <input type="number" id="task-min-file-age" value="2" min="0" class="ui-input font-mono">
+                            </div>
+                            <div class="space-y-1.5 min-w-0">
+                                <label for="task-max-concurrent-transfers" class="flex items-baseline justify-between gap-1 text-[11px] font-medium text-zinc-300" title="Archivos transferidos en paralelo">
+                                    <span>Simultáneos</span>
+                                    <span class="text-[10px] font-mono text-zinc-500">1–50</span>
+                                </label>
+                                <input type="number" id="task-max-concurrent-transfers" value="1" min="1" max="50" class="ui-input font-mono">
+                            </div>
+                            <div class="space-y-1.5 min-w-0">
+                                <label for="task-max-files-per-cycle" class="flex items-baseline justify-between gap-1 text-[11px] font-medium text-zinc-300" title="Límite de archivos por ciclo (0 = todos)">
+                                    <span>Por ciclo</span>
+                                    <span class="text-[10px] font-mono text-zinc-500">0 = todos</span>
+                                </label>
+                                <input type="number" id="task-max-files-per-cycle" value="0" min="0" class="ui-input font-mono">
                             </div>
                         </div>
 
-                        <div class="pt-2 border-t border-slate-800/80">
-                            <label class="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer" title="Organiza los archivos en el destino por Fecha (YYYY-MM-DD) y Hora (00, 01, ..., 23)">
-                                <input type="checkbox" id="task-organize-by-date" checked class="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0">
-                                <span class="font-medium text-indigo-300">Organizar en destino por Fecha y Hora (<span class="font-mono text-[11px] text-slate-400">YYYY-MM-DD/HH/archivo</span>)</span>
+                        <div class="pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="flex items-center justify-between gap-3 rounded-md border border-border bg-zinc-900/40 px-3 py-2 cursor-pointer">
+                                <span class="text-xs font-medium text-zinc-200">Auto-iniciar</span>
+                                <input type="checkbox" id="task-auto-start" checked class="sr-only peer">
+                                <span class="ui-switch"></span>
                             </label>
-                            <p class="text-[10px] text-slate-500 mt-0.5 ml-6">Crea carpetas por día y hora en S3/destino basadas en la fecha del archivo o su modificación.</p>
+                            <label class="flex items-center justify-between gap-3 rounded-md border border-border bg-zinc-900/40 px-3 py-2 cursor-pointer">
+                                <span class="text-xs font-medium text-zinc-200">Recursivo</span>
+                                <input type="checkbox" id="task-recursive-scan" checked class="sr-only peer">
+                                <span class="ui-switch"></span>
+                            </label>
+                            <label class="flex items-center justify-between gap-3 rounded-md border border-border bg-zinc-900/40 px-3 py-2 cursor-pointer" title="Organizar por carpetas YYYY-MM-DD/HH">
+                                <span class="text-xs font-medium text-zinc-200">Por fecha</span>
+                                <input type="checkbox" id="task-organize-by-date" checked class="sr-only peer">
+                                <span class="ui-switch"></span>
+                            </label>
                         </div>
                     </div>
 
                     <!-- Sync Date Range Settings (Optional) -->
-                    <div class="bg-slate-950/40 p-3 rounded-xl border border-slate-800 space-y-2">
+                    <div class="rounded-lg border border-border bg-zinc-950/60 p-4 space-y-3">
                         <div class="flex items-center justify-between">
-                            <label class="block text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
-                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-400"></i>
-                                Rango de Fechas / Horas a Transferir (Opcional)
+                            <label class="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-zinc-400"></i>
+                                Rango de fechas
                             </label>
-                            <span class="text-[10px] text-slate-500">Dejar vacío para transferir todos los archivos</span>
+                            <span class="text-[11px] text-zinc-500">Opcional</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label class="block text-[11px] text-slate-400" title="Fecha y hora inicial. Si solo se especifica esta fecha, tomará todos los archivos a partir de este momento.">
-                                        Desde (Fecha / Hora)
-                                    </label>
-                                    <button type="button" onclick="document.getElementById('task-date-from').value=''" class="text-[10px] text-slate-500 hover:text-slate-300 transition">Limpiar</button>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <label for="task-date-from" class="text-[11px] font-medium text-zinc-400">Desde</label>
+                                    <button type="button" onclick="document.getElementById('task-date-from').value=''" title="Limpiar" aria-label="Limpiar fecha desde" class="text-zinc-500 hover:text-zinc-200 transition">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
                                 </div>
-                                <input type="datetime-local" id="task-date-from" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                <p class="text-[10px] text-slate-500 mt-0.5">Ej: 2026-09-02 (o con hora específica)</p>
+                                <input type="datetime-local" id="task-date-from" class="ui-input font-mono">
                             </div>
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label class="block text-[11px] text-slate-400" title="Fecha y hora final. Si se deja vacía, se sincronizarán todos los archivos generados a partir de 'Desde'.">
-                                        Hasta (Fecha / Hora - Opcional)
-                                    </label>
-                                    <button type="button" onclick="document.getElementById('task-date-to').value=''" class="text-[10px] text-slate-500 hover:text-slate-300 transition">Limpiar</button>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <label for="task-date-to" class="text-[11px] font-medium text-zinc-400">Hasta</label>
+                                    <button type="button" onclick="document.getElementById('task-date-to').value=''" title="Limpiar" aria-label="Limpiar fecha hasta" class="text-zinc-500 hover:text-zinc-200 transition">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
                                 </div>
-                                <input type="datetime-local" id="task-date-to" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-                                <p class="text-[10px] text-slate-500 mt-0.5">Opcional. Vacío = sin fecha límite hacia adelante</p>
+                                <input type="datetime-local" id="task-date-to" class="ui-input font-mono">
                             </div>
                         </div>
                     </div>
@@ -1343,14 +1374,9 @@
                     <span class="text-[11px] text-slate-500 hidden sm:inline">
                         Campos con <span class="text-rose-400">*</span> son obligatorios
                     </span>
-                    <div class="flex items-center gap-2.5 ml-auto">
-                        <button type="button" onclick="closeTaskModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-900/30 transition">
-                            <i data-lucide="save" class="w-4 h-4"></i> Guardar Tarea
-                        </button>
-                    </div>
+                    <button type="submit" title="Guardar tarea" aria-label="Guardar tarea" class="ui-btn ui-btn-primary h-9 w-9 p-0 ml-auto">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
             </form>
@@ -1469,15 +1495,12 @@
                 </div>
 
                 <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-800 bg-slate-900/95 shrink-0">
-                    <button type="button" onclick="testProfileModalConnection()" class="flex items-center gap-1.5 px-3 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-medium transition">
-                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Probar Conexión
+                    <button type="button" onclick="testProfileModalConnection()" title="Probar conexión" aria-label="Probar conexión" class="ui-btn ui-btn-outline h-8 w-8 p-0 text-amber-400 hover:text-amber-300">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
                     </button>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Cancelar</button>
-                        <button type="submit" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md transition">
-                            <i data-lucide="save" class="w-4 h-4"></i> Guardar
-                        </button>
-                    </div>
+                    <button type="submit" title="Guardar" aria-label="Guardar" class="ui-btn ui-btn-primary h-8 w-8 p-0">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                    </button>
                 </div>
             </form>
         </div>
@@ -1527,8 +1550,8 @@
         </div>
     </div>
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+    <!-- Toast Notification Container (always above all modals/backdrops) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[9999] flex flex-col space-y-2 pointer-events-none"></div>
 
     <!-- Frontend Application Logic Script -->
     <script>
@@ -1956,15 +1979,25 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        // Toast Messages
+        // Toast Messages (shadcn/ui Zinc dark Sonner-style, always high-contrast & above modals)
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
-            const colorClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-indigo-600';
-            
-            toast.className = `${colorClass} text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center space-x-2 transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<span>${message}</span>`;
-            
+            const styles = type === 'success'
+                ? 'bg-zinc-950 border-emerald-500/40 text-zinc-50'
+                : type === 'error'
+                    ? 'bg-zinc-950 border-rose-500/50 text-zinc-50'
+                    : 'bg-zinc-950 border-zinc-700 text-zinc-50';
+            const dotColor = type === 'success'
+                ? 'bg-emerald-400'
+                : type === 'error'
+                    ? 'bg-rose-400'
+                    : 'bg-sky-400';
+
+            toast.className = `${styles} border px-3.5 py-2.5 rounded-lg shadow-2xl text-xs font-medium flex items-center gap-2.5 max-w-sm transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span class="leading-snug">${escapeHtml(message)}</span>`;
+
             container.appendChild(toast);
             setTimeout(() => {
                 toast.classList.remove('translate-y-4', 'opacity-0');
@@ -2494,6 +2527,7 @@
         }
 
         function openCreateTaskModal() {
+            taskSourcePathManuallyEdited = false;
             document.getElementById('task-modal-title').innerText = "Nueva Tarea de Sincronización";
             document.getElementById('task-id').value = '';
             document.getElementById('task-form').reset();
@@ -2528,6 +2562,7 @@
                 document.getElementById('task-id').value = t.id;
                 document.getElementById('task-alias').value = t.alias || '';
                 document.getElementById('task-name').value = t.name || '';
+                taskSourcePathManuallyEdited = true;
 
                 populateTaskProfileSelects(t.source_profile_id || '', t.dest_profile_id || '');
 
@@ -3435,6 +3470,7 @@
             if (e.key === 'Escape') {
                 closeTaskModal();
                 closeProfileModal();
+                closeAllShadcnSelects();
                 if (typeof closeNetworkModal === 'function') closeNetworkModal();
                 if (typeof closeScanPreviewModal === 'function') closeScanPreviewModal();
                 closeErrorModal();
@@ -3551,55 +3587,109 @@
             lucide.createIcons({ root: dstBox });
         }
 
+        let taskSourcePathManuallyEdited = false;
+
+        function onTaskAliasInput() {
+            if (taskSourcePathManuallyEdited) return;
+            const aliasRaw = (document.getElementById('task-alias')?.value || '').trim();
+            const srcPathEl = document.getElementById('task-source-path');
+            if (srcPathEl) {
+                srcPathEl.value = aliasRaw;
+            }
+        }
+
+        function closeAllShadcnSelects() {
+            document.getElementById('task-source-select-menu')?.classList.add('hidden');
+            document.getElementById('task-dest-select-menu')?.classList.add('hidden');
+        }
+
+        function toggleShadcnSelect(kind, event) {
+            if (event) event.stopPropagation();
+            const menuId = kind === 'source' ? 'task-source-select-menu' : 'task-dest-select-menu';
+            const otherId = kind === 'source' ? 'task-dest-select-menu' : 'task-source-select-menu';
+            document.getElementById(otherId)?.classList.add('hidden');
+            const menu = document.getElementById(menuId);
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function selectShadcnProfile(kind, value) {
+            const inputId = kind === 'source' ? 'task-source-profile-id' : 'task-dest-profile-id';
+            const hiddenInput = document.getElementById(inputId);
+            if (hiddenInput) hiddenInput.value = value ? String(value) : '';
+            closeAllShadcnSelects();
+            populateTaskProfileSelects(
+                document.getElementById('task-source-profile-id')?.value || '',
+                document.getElementById('task-dest-profile-id')?.value || ''
+            );
+            if (kind === 'source') onTaskSourceProfileChange();
+            else onTaskDestProfileChange();
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#task-source-select-trigger') && !e.target.closest('#task-source-select-menu') &&
+                !e.target.closest('#task-dest-select-trigger') && !e.target.closest('#task-dest-select-menu')) {
+                closeAllShadcnSelects();
+            }
+        });
+
         function populateTaskProfileSelects(selectedSourceId = '', selectedDestId = '') {
-            const srcSel = document.getElementById('task-source-profile-id');
-            const dstSel = document.getElementById('task-dest-profile-id');
-            if (!srcSel || !dstSel) return;
+            const srcInput = document.getElementById('task-source-profile-id');
+            const dstInput = document.getElementById('task-dest-profile-id');
+            const srcLabel = document.getElementById('task-source-select-label');
+            const dstLabel = document.getElementById('task-dest-select-label');
+            const srcMenu = document.getElementById('task-source-select-menu');
+            const dstMenu = document.getElementById('task-dest-select-menu');
+            if (!srcInput || !dstInput || !srcMenu || !dstMenu) return;
 
             const sources = allProfiles.filter(p => p.role === 'source');
             const dests = allProfiles.filter(p => p.role === 'destination');
 
-            srcSel.innerHTML = `<option value="">Configuración manual (personalizada)</option>` +
-                sources.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.host)}${p.base_path ? ' · ' + escapeHtml(p.base_path) : ''})</option>`).join('');
-            dstSel.innerHTML = `<option value="">Configuración manual (personalizada)</option>` +
-                dests.map(p => `<option value="${p.id}">${escapeHtml(p.name)} [${escapeHtml((p.conn_type || 's3').toUpperCase())}]</option>`).join('');
+            const selSrc = selectedSourceId ? String(selectedSourceId) : '';
+            const selDst = selectedDestId ? String(selectedDestId) : '';
+            srcInput.value = selSrc;
+            dstInput.value = selDst;
 
-            srcSel.value = selectedSourceId ? String(selectedSourceId) : '';
-            dstSel.value = selectedDestId ? String(selectedDestId) : '';
+            const activeSrc = sources.find(p => String(p.id) === selSrc);
+            const activeDst = dests.find(p => String(p.id) === selDst);
+            if (srcLabel) srcLabel.textContent = activeSrc ? activeSrc.name : 'Manual';
+            if (dstLabel) dstLabel.textContent = activeDst ? activeDst.name : 'Manual';
+
+            const itemCls = 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer text-left transition';
+            const checkIcon = (active) => active ? '<i data-lucide="check" class="w-3.5 h-3.5 text-zinc-100 shrink-0"></i>' : '<span class="w-3.5 shrink-0"></span>';
+
+            srcMenu.innerHTML = `<button type="button" onclick="selectShadcnProfile('source', '')" class="${itemCls}"><span class="truncate">Manual</span>${checkIcon(!selSrc)}</button>` +
+                sources.map(p => `<button type="button" onclick="selectShadcnProfile('source', '${p.id}')" class="${itemCls}"><span class="truncate">${escapeHtml(p.name)}</span>${checkIcon(String(p.id) === selSrc)}</button>`).join('');
+
+            dstMenu.innerHTML = `<button type="button" onclick="selectShadcnProfile('dest', '')" class="${itemCls}"><span class="truncate">Manual</span>${checkIcon(!selDst)}</button>` +
+                dests.map(p => `<button type="button" onclick="selectShadcnProfile('dest', '${p.id}')" class="${itemCls}"><span class="truncate">${escapeHtml(p.name)}</span>${checkIcon(String(p.id) === selDst)}</button>`).join('');
+
+            lucide.createIcons({ root: srcMenu });
+            lucide.createIcons({ root: dstMenu });
         }
 
         function onTaskSourceProfileChange() {
             const pid = document.getElementById('task-source-profile-id').value;
             const manual = document.getElementById('task-source-manual-fields');
-            const summary = document.getElementById('task-source-profile-summary');
             const hostEl = document.getElementById('task-source-host');
             const userEl = document.getElementById('task-source-user');
             const pathLabel = document.getElementById('task-source-path-label');
 
             if (pid) {
-                const p = allProfiles.find(x => String(x.id) === String(pid));
                 manual.classList.add('hidden');
                 hostEl.required = false;
                 userEl.required = false;
-                pathLabel.innerText = 'Subcarpeta en este Origen (ej. FBE o StrainRate)';
-                if (p) {
-                    summary.classList.remove('hidden');
-                    summary.innerHTML = `Usando <b>${escapeHtml(p.name)}</b> → ${escapeHtml(p.username)}@${escapeHtml(p.host)}:${escapeHtml(p.port || '22')} ${p.base_path ? '· Base: <b>' + escapeHtml(p.base_path) + '</b>' : ''}`;
-                }
+                pathLabel.innerText = 'Subcarpeta en Origen';
             } else {
                 manual.classList.remove('hidden');
                 hostEl.required = true;
                 userEl.required = true;
-                summary.classList.add('hidden');
                 pathLabel.innerText = 'Ruta de Carpeta en NAS';
             }
-            updateTaskPathPreviews();
         }
 
         function onTaskDestProfileChange() {
             const pid = document.getElementById('task-dest-profile-id').value;
             const toggle = document.getElementById('task-dest-type-toggle');
-            const summary = document.getElementById('task-dest-profile-summary');
             const s3Creds = document.getElementById('task-dest-s3-creds');
             const ftpCreds = document.getElementById('task-dest-ftp-creds');
 
@@ -3611,61 +3701,16 @@
                     toggle.classList.add('hidden');
                     s3Creds.classList.add('hidden');
                     ftpCreds.classList.add('hidden');
-                    summary.classList.remove('hidden');
-                    const info = dtype === 's3'
-                        ? `${p.s3_endpoint || p.s3_provider || 'AWS S3'} · Región: ${p.s3_region || 'us-east-1'}${p.base_path ? ' · Base: ' + p.base_path : ''}`
-                        : `${p.username}@${p.host}:${p.port || '21'}${p.base_path ? ' · Base: ' + p.base_path : ''}`;
-                    summary.innerHTML = `Usando <b>${escapeHtml(p.name)}</b> [${dtype.toUpperCase()}] → ${escapeHtml(info)}`;
                 }
             } else {
                 toggle.classList.remove('hidden');
                 s3Creds.classList.remove('hidden');
                 ftpCreds.classList.remove('hidden');
-                summary.classList.add('hidden');
             }
-            updateTaskPathPreviews();
         }
 
         function updateTaskPathPreviews() {
-            const srcPid = document.getElementById('task-source-profile-id')?.value;
-            const srcPreview = document.getElementById('task-source-full-preview');
-            const srcSub = document.getElementById('task-source-path')?.value.trim() || '';
-            if (srcPreview) {
-                const p = allProfiles.find(x => String(x.id) === String(srcPid));
-                if (p && p.base_path) {
-                    srcPreview.classList.remove('hidden');
-                    srcPreview.innerText = `Ruta completa resultante: ${joinClientPath(p.base_path, srcSub)}`;
-                } else {
-                    srcPreview.classList.add('hidden');
-                }
-            }
-
-            const dstPid = document.getElementById('task-dest-profile-id')?.value;
-            const dp = allProfiles.find(x => String(x.id) === String(dstPid));
-            const s3Preview = document.getElementById('task-s3-full-preview');
-            const ftpPreview = document.getElementById('task-ftp-full-preview');
-
-            if (s3Preview) {
-                const b = document.getElementById('task-s3-bucket')?.value.trim() || (dp ? dp.s3_bucket : '') || '';
-                const sp = document.getElementById('task-s3-path')?.value.trim() || '';
-                const fullPrefix = dp ? joinClientPath(dp.base_path, sp) : sp;
-                if (b || fullPrefix) {
-                    s3Preview.classList.remove('hidden');
-                    s3Preview.innerText = `Destino resultante: s3://${b || '(sin bucket)'}${fullPrefix ? '/' + fullPrefix.replace(/^\/+/, '') : ''}`;
-                } else {
-                    s3Preview.classList.add('hidden');
-                }
-            }
-            if (ftpPreview) {
-                const fp = document.getElementById('task-ftp-path')?.value.trim() || '';
-                const fullFtp = dp ? joinClientPath(dp.base_path, fp) : fp;
-                if (dp && dp.base_path) {
-                    ftpPreview.classList.remove('hidden');
-                    ftpPreview.innerText = `Carpeta resultante: ${fullFtp}`;
-                } else {
-                    ftpPreview.classList.add('hidden');
-                }
-            }
+            // Kept as no-op for backward compatibility
         }
 
         function setProfileConnType(type) {
@@ -3807,11 +3852,9 @@
                 await loadProfiles();
                 if (profileModalOpenedFromTask && savedId) {
                     if (payload.role === 'source') {
-                        document.getElementById('task-source-profile-id').value = String(savedId);
-                        onTaskSourceProfileChange();
+                        selectShadcnProfile('source', savedId);
                     } else {
-                        document.getElementById('task-dest-profile-id').value = String(savedId);
-                        onTaskDestProfileChange();
+                        selectShadcnProfile('dest', savedId);
                     }
                 }
                 loadTasks(true);
