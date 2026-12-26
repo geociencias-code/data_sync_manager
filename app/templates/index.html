@@ -596,9 +596,6 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button onclick="retryAllErrors()" title="Reintentar errores" class="ui-btn ui-btn-outline h-[2.125rem] px-3 text-xs text-rose-400 hover:text-rose-300 hover:border-rose-500/40">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reintentar
-                    </button>
                     <button id="btn-files-refresh-sync" onclick="scanAllTasksOnly()" title="Sincronizar archivos" aria-label="Sincronizar archivos" class="ui-btn ui-btn-outline h-[2.125rem] w-[2.125rem] p-0">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     </button>
@@ -606,17 +603,17 @@
             </div>
 
             <!-- Selection Action Bar (Shown when 1 or more files are checked) -->
-            <div id="selection-action-bar" class="hidden bg-indigo-950/80 border border-indigo-500/40 rounded-xl p-3 flex items-center justify-between shadow-lg backdrop-blur">
-                <div class="flex items-center space-x-2 text-xs text-indigo-200 font-medium">
-                    <i data-lucide="check-square" class="w-4 h-4 text-indigo-400"></i>
-                    <span><strong id="selected-files-count" class="text-white text-sm font-bold">0</strong> archivo(s) seleccionados</span>
+            <div id="selection-action-bar" class="hidden rounded-lg border border-border bg-zinc-900/95 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg backdrop-blur">
+                <div class="flex items-center gap-2 text-xs text-zinc-300 font-medium">
+                    <i data-lucide="check-square" class="w-4 h-4 text-zinc-100"></i>
+                    <span><strong id="selected-files-count" class="text-white font-semibold">0</strong> seleccionados</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="clearFileSelection()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition">
+                    <button onclick="clearFileSelection()" class="ui-btn ui-btn-ghost h-8 px-3 text-xs">
                         Desmarcar
                     </button>
-                    <button onclick="transferSelectedFilesNow()" id="btn-transfer-selected" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-indigo-900/30 transition">
-                        <i data-lucide="upload-cloud" class="w-4 h-4"></i> Enviar Seleccionados Ahora
+                    <button onclick="transferSelectedFilesNow()" id="btn-transfer-selected" class="ui-btn ui-btn-primary h-8 px-3 text-xs">
+                        <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> Subir
                     </button>
                 </div>
             </div>
@@ -634,16 +631,13 @@
                                 <th class="px-4 py-3">Archivo</th>
                                 <th class="px-4 py-3">Tamaño</th>
                                 <th class="px-4 py-3">Estado</th>
-                                <th class="px-4 py-3">Fecha</th>
-                                <th class="px-4 py-3">Intentos</th>
-                                <th class="px-4 py-3">Detalle</th>
-                                <th class="px-4 py-3 text-right">Acciones</th>
+                                <th class="px-4 py-3 text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="files-table-body" class="divide-y divide-slate-800/60 font-mono text-[11px]">
                             <!-- Rows injected dynamically via JS -->
                             <tr>
-                                <td colspan="9" class="px-4 py-8 text-center text-slate-500">Cargando base de datos SQLite...</td>
+                                <td colspan="6" class="px-4 py-8 text-center text-slate-500">Cargando base de datos SQLite...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1028,6 +1022,82 @@
             </div>
         </div>
     </div>
+
+    <!-- File Info Modal (shadcn Dialog) -->
+    <div id="file-info-modal" onclick="if(event.target === this) closeFileInfoModal()" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="w-full max-w-xl rounded-lg border border-border bg-[#09090b] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
+                <div class="flex items-center gap-2 text-zinc-100">
+                    <i data-lucide="info" class="w-4 h-4 text-zinc-400"></i>
+                    <h3 class="text-sm font-semibold">Información del archivo</h3>
+                </div>
+                <button type="button" onclick="closeFileInfoModal()" aria-label="Cerrar" class="ui-btn ui-btn-ghost h-7 w-7 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar text-xs">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Alias</div>
+                        <div id="fi-alias" class="font-mono font-semibold text-zinc-100 truncate">-</div>
+                    </div>
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Estado</div>
+                        <div id="fi-status" class="text-zinc-100">-</div>
+                    </div>
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Tamaño</div>
+                        <div id="fi-size" class="font-mono text-zinc-200">-</div>
+                    </div>
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Intentos</div>
+                        <div id="fi-attempts" class="font-mono font-semibold text-zinc-100">0</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-medium text-zinc-400 mb-1">Ruta</div>
+                    <div id="fi-path" class="font-mono text-[11px] bg-zinc-950 p-2.5 rounded-md border border-border text-zinc-200 break-all select-all"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Fecha</div>
+                        <div id="fi-mod-time" class="font-mono text-[11px] text-zinc-300">-</div>
+                    </div>
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Último intento</div>
+                        <div id="fi-last-attempt" class="font-mono text-[11px] text-zinc-300">-</div>
+                    </div>
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Completado</div>
+                        <div id="fi-completed-at" class="font-mono text-[11px] text-zinc-300">-</div>
+                    </div>
+                </div>
+
+                <div id="fi-error-section">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-medium text-zinc-400">Respuesta / Error</span>
+                        <button type="button" id="fi-copy-error-btn" onclick="copyFileInfoError()" title="Copiar" aria-label="Copiar error" class="ui-btn ui-btn-ghost h-6 w-6 p-0 hidden">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <pre id="fi-error-msg" class="font-mono text-[11px] bg-zinc-950 p-3 rounded-md border border-border text-zinc-400 max-h-56 overflow-y-auto whitespace-pre-wrap break-words select-all">Sin errores registrados.</pre>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-zinc-950/60 shrink-0">
+                <button type="button" id="fi-retry-btn" onclick="retryFromFileInfoModal()" class="ui-btn ui-btn-outline h-8 px-3 text-xs text-rose-400 hover:text-rose-300 hidden">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reintentar
+                </button>
+                <button type="button" onclick="closeFileInfoModal()" class="ui-btn ui-btn-secondary h-8 px-3 text-xs">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Row Actions Dropdown Menu (shadcn DropdownMenu) -->
+    <div id="file-row-menu" class="hidden fixed z-[80] w-40 rounded-md border border-border bg-[#0c0c0f] p-1 shadow-2xl"></div>
 
     <!-- Network Interfaces Modal (All Available Network IPs) -->
     <div id="network-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -2429,7 +2499,7 @@
             const tbody = document.getElementById('files-table-body');
             const hasExistingRows = tbody && tbody.querySelector('tr[data-row-id]') !== null;
             if (!silent && !hasExistingRows) {
-                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">Consultando archivos en SQLite...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Consultando archivos en SQLite...</td></tr>`;
             } else if (!silent && hasExistingRows) {
                 tbody.style.opacity = '0.6';
             }
@@ -2452,9 +2522,12 @@
                 document.getElementById('btn-next-page').disabled = (data.page >= totalPages);
 
                 if (!data.items || data.items.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">No se encontraron archivos con los filtros aplicados.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No se encontraron archivos con los filtros aplicados.</td></tr>`;
                     return;
                 }
+
+                // Cache rows for clean modal & dropdown access (avoids inline escaping bugs)
+                data.items.forEach(f => { currentFilesById[f.id] = f; });
 
                 // In-place silent update if table rows match current view
                 const existingRows = tbody.querySelectorAll('tr[data-row-id]');
@@ -2478,10 +2551,6 @@
                                 cell.dataset.status = f.status;
                                 cell.innerHTML = badge;
                             }
-                        }
-                        const attemptsCell = document.getElementById(`file-attempts-${f.id}`);
-                        if (attemptsCell && attemptsCell.innerText !== String(f.attempts || 0)) {
-                            attemptsCell.innerText = f.attempts || 0;
                         }
                     });
                     return;
@@ -2508,18 +2577,6 @@
                         badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-sans font-medium inline-flex items-center gap-1"><svg class="w-3 h-3 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M12 6v6l4 2"/></svg> Pendiente</span>`;
                     }
 
-                    const errBtn = f.error_message ? `
-                        <button onclick="openErrorModal('${f.file_path.replace(/'/g, "\\'")}', '${encodeURIComponent(f.error_message)}')" class="text-rose-400 hover:text-rose-300 underline font-sans flex items-center gap-1">
-                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Ver Error
-                        </button>
-                    ` : `<span class="text-slate-500 font-sans">-</span>`;
-
-                    const retryBtn = (f.status === 'error' || f.status === 'pending') ? `
-                        <button onclick="retrySingleFile(${f.id})" title="Forzar reintento" class="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-indigo-400 transition">
-                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        </button>
-                    ` : '';
-
                     const isChecked = selectedFileIds.has(f.id);
                     const alias = f.task_alias || 'GENERAL';
                     const aliasColor = alias === 'STRAIN' ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' :
@@ -2533,17 +2590,18 @@
                                     data-id="${f.id}" ${isChecked ? 'checked' : ''} onchange="toggleFileSelection(${f.id}, this.checked)">
                             </td>
                             <td class="px-3 py-3 whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${aliasColor}">${alias}</span>
+                                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${aliasColor}">${escapeHtml(alias)}</span>
                             </td>
                             <td class="px-4 py-3 font-medium text-slate-200">
-                                <div class="truncate max-w-md" title="${f.file_path}">${f.file_path}</div>
+                                <div class="truncate max-w-lg" title="${escapeHtml(f.file_path)}">${escapeHtml(f.file_path)}</div>
                             </td>
-                            <td class="px-4 py-3 text-slate-400">${formatBytes(f.file_size)}</td>
-                            <td class="px-4 py-3" id="file-status-${f.id}" data-status="${f.status}">${badge}</td>
-                            <td class="px-4 py-3 text-slate-400 truncate max-w-[140px]">${f.mod_time ? f.mod_time.replace('T', ' ').substring(0, 19) : '-'}</td>
-                            <td class="px-4 py-3 text-slate-400" id="file-attempts-${f.id}">${f.attempts || 0}</td>
-                            <td class="px-4 py-3" id="file-error-${f.id}">${errBtn}</td>
-                            <td class="px-4 py-3 text-right" id="file-retry-${f.id}">${retryBtn}</td>
+                            <td class="px-4 py-3 text-slate-400 whitespace-nowrap">${formatBytes(f.file_size)}</td>
+                            <td class="px-4 py-3 whitespace-nowrap" id="file-status-${f.id}" data-status="${f.status}">${badge}</td>
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                <button type="button" onclick="openFileRowMenu(event, ${f.id})" title="Acciones" aria-label="Acciones" class="file-row-menu-trigger ui-btn ui-btn-ghost h-7 w-7 p-0 mx-auto">
+                                    <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                                </button>
+                            </td>
                         </tr>
                     `;
                 }).join('');
@@ -2551,7 +2609,7 @@
                 lucide.createIcons({ root: tbody });
             } catch (err) {
                 if (tbody) tbody.style.opacity = '1';
-                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-rose-400">Error: ${err.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-rose-400">Error: ${err.message}</td></tr>`;
             }
         }
 
@@ -3524,6 +3582,145 @@
         }
 
         // Error Detail Modal
+        let currentFilesById = {};
+        let openFileMenuId = null;
+        let currentInfoFileId = null;
+
+        function closeFileRowMenu() {
+            const menu = document.getElementById('file-row-menu');
+            if (menu) menu.classList.add('hidden');
+            openFileMenuId = null;
+        }
+
+        function openFileRowMenu(event, fileId) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('file-row-menu');
+            if (!menu) return;
+            if (openFileMenuId === fileId && !menu.classList.contains('hidden')) {
+                closeFileRowMenu();
+                return;
+            }
+            const f = currentFilesById[fileId];
+            if (!f) return;
+
+            openFileMenuId = fileId;
+            const itemCls = 'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs hover:bg-zinc-800 cursor-pointer text-left transition';
+            let itemsHtml = `
+                <button type="button" onclick="closeFileRowMenu(); openFileInfoModal(${f.id})" class="${itemCls} text-zinc-200">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                    <span>Información</span>
+                </button>
+            `;
+            if (f.error_message) {
+                itemsHtml += `
+                    <button type="button" onclick="closeFileRowMenu(); openFileInfoModal(${f.id}, true)" class="${itemCls} text-rose-300">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
+                        <span>Ver error</span>
+                    </button>
+                `;
+            }
+            if (f.status === 'error') {
+                itemsHtml += `
+                    <div class="my-1 border-t border-border"></div>
+                    <button type="button" onclick="closeFileRowMenu(); retrySingleFile(${f.id})" class="${itemCls} text-zinc-200">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                        <span>Reintentar</span>
+                    </button>
+                `;
+            }
+
+            menu.innerHTML = itemsHtml;
+            menu.classList.remove('hidden');
+            lucide.createIcons({ root: menu });
+
+            // Position cleanly without clipping inside table overflow
+            const rect = event.currentTarget.getBoundingClientRect();
+            const menuRect = menu.getBoundingClientRect();
+            let top = rect.bottom + 4;
+            if (top + menuRect.height > window.innerHeight - 8) {
+                top = Math.max(8, rect.top - menuRect.height - 4);
+            }
+            let left = rect.right - menuRect.width;
+            if (left < 8) left = 8;
+            menu.style.top = `${top}px`;
+            menu.style.left = `${left}px`;
+        }
+
+        function formatMetaDate(val) {
+            if (!val) return '-';
+            return String(val).replace('T', ' ').substring(0, 19);
+        }
+
+        function openFileInfoModal(fileId, focusError = false) {
+            const f = currentFilesById[fileId];
+            if (!f) return;
+            currentInfoFileId = fileId;
+
+            document.getElementById('fi-alias').textContent = f.task_alias || 'GENERAL';
+            document.getElementById('fi-size').textContent = formatBytes(f.file_size);
+            document.getElementById('fi-attempts').textContent = String(f.attempts || 0);
+            document.getElementById('fi-path').textContent = f.file_path || '-';
+            document.getElementById('fi-mod-time').textContent = formatMetaDate(f.mod_time);
+            document.getElementById('fi-last-attempt').textContent = formatMetaDate(f.last_attempt_at);
+            document.getElementById('fi-completed-at').textContent = formatMetaDate(f.completed_at);
+
+            const statusLabels = {
+                completed: '<span class="text-emerald-400 font-medium">Enviado</span>',
+                transferring: '<span class="text-sky-400 font-medium">Enviándose</span>',
+                error: '<span class="text-rose-400 font-medium">Error</span>',
+                pending: '<span class="text-amber-400 font-medium">Pendiente</span>'
+            };
+            document.getElementById('fi-status').innerHTML = statusLabels[f.status] || escapeHtml(f.status || '-');
+
+            const errPre = document.getElementById('fi-error-msg');
+            const copyBtn = document.getElementById('fi-copy-error-btn');
+            if (f.error_message) {
+                errPre.textContent = f.error_message;
+                errPre.className = 'font-mono text-[11px] bg-zinc-950 p-3 rounded-md border border-rose-500/30 text-rose-300 max-h-56 overflow-y-auto whitespace-pre-wrap break-words select-all';
+                copyBtn.classList.remove('hidden');
+            } else {
+                errPre.textContent = 'Sin errores registrados.';
+                errPre.className = 'font-mono text-[11px] bg-zinc-950 p-3 rounded-md border border-border text-zinc-500 max-h-56 overflow-y-auto whitespace-pre-wrap';
+                copyBtn.classList.add('hidden');
+            }
+
+            const retryBtn = document.getElementById('fi-retry-btn');
+            if (retryBtn) retryBtn.classList.toggle('hidden', f.status !== 'error');
+
+            const modal = document.getElementById('file-info-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons({ root: modal });
+
+            if (focusError) {
+                document.getElementById('fi-error-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function closeFileInfoModal() {
+            const modal = document.getElementById('file-info-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            currentInfoFileId = null;
+        }
+
+        function copyFileInfoError() {
+            const msg = document.getElementById('fi-error-msg')?.textContent || '';
+            if (!msg) return;
+            navigator.clipboard?.writeText(msg).then(() => {
+                showToast('Error copiado', 'success');
+            }).catch(() => {});
+        }
+
+        function retryFromFileInfoModal() {
+            if (!currentInfoFileId) return;
+            const id = currentInfoFileId;
+            closeFileInfoModal();
+            retrySingleFile(id);
+        }
+
         function openErrorModal(filePath, encodedMsg) {
             document.getElementById('modal-error-file').innerText = filePath;
             document.getElementById('modal-error-msg').innerText = decodeURIComponent(encodedMsg);
@@ -3545,11 +3742,16 @@
                 closeTaskModal();
                 closeProfileModal();
                 closeAllShadcnSelects();
+                closeFileRowMenu();
+                closeFileInfoModal();
                 if (typeof closeNetworkModal === 'function') closeNetworkModal();
                 if (typeof closeScanPreviewModal === 'function') closeScanPreviewModal();
                 closeErrorModal();
             }
         });
+
+        window.addEventListener('scroll', () => closeFileRowMenu(), true);
+        window.addEventListener('resize', () => closeFileRowMenu());
 
         // ==================== REUSABLE CONNECTION PROFILES ====================
         let allProfiles = [];
@@ -3748,6 +3950,9 @@
                 !e.target.closest('#files-alias-select-trigger') && !e.target.closest('#files-alias-select-menu') &&
                 !e.target.closest('#files-status-select-trigger') && !e.target.closest('#files-status-select-menu')) {
                 closeAllShadcnSelects();
+            }
+            if (!e.target.closest('#file-row-menu') && !e.target.closest('.file-row-menu-trigger')) {
+                closeFileRowMenu();
             }
         });
 
