@@ -7,7 +7,7 @@ import subprocess
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -69,9 +69,11 @@ class TestConnectionPayload(BaseModel):
 
 class TaskPayload(BaseModel):
     id: Optional[int] = None
-    name: str
+    name: Optional[str] = ""
     alias: str
     description: Optional[str] = ""
+    source_profile_id: Optional[int] = None
+    dest_profile_id: Optional[int] = None
     source_type: str = "sftp"
     source_host: str = ""
     source_port: str = "22"
@@ -102,8 +104,80 @@ class TaskPayload(BaseModel):
     max_files_per_cycle: int = 0
     max_concurrent_transfers: int = 1
 
+class ConnectionProfilePayload(BaseModel):
+    id: Optional[int] = None
+    name: str
+    role: str = "source"        # 'source' or 'destination'
+    conn_type: str = "sftp"     # 'sftp', 's3', 'ftp'
+    host: Optional[str] = ""
+    port: Optional[str] = ""
+    username: Optional[str] = ""
+    password: Optional[str] = None
+    key_file: Optional[str] = ""
+    base_path: Optional[str] = ""
+    s3_provider: Optional[str] = "Other"
+    s3_access_key: Optional[str] = ""
+    s3_secret_key: Optional[str] = None
+    s3_region: Optional[str] = "us-east-1"
+    s3_endpoint: Optional[str] = ""
+    s3_bucket: Optional[str] = ""
+
+class EventMatchPayload(BaseModel):
+    events_text: str
+    files_before: int = 2
+    files_after: int = 2
+    task_id: Optional[int] = None
+    search_mode: str = "db"     # 'db' or 'nas'
+    skip_completed: bool = False
+    max_gap_minutes: int = 60
+
+class EventUploadPayload(BaseModel):
+    file_ids: List[int]
+    background: bool = True
+
 class TransferSelectedPayload(BaseModel):
     file_ids: List[int]
+
+def _mask_profile(p: Dict[str, Any]) -> Dict[str, Any]:
+    masked = dict(p)
+    masked["has_password"] = bool(p.get("password"))
+    masked["has_s3_secret"] = bool(p.get("s3_secret_key"))
+    masked["password"] = "********" if p.get("password") else ""
+    masked["s3_secret_key"] = "********" if p.get("s3_secret_key") else ""
+    return masked
+
+def _profile_to_settings(p: Dict[str, Any]) -> Dict[str, Any]:
+    role = (p.get("role") or "source").lower()
+    ctype = (p.get("conn_type") or ("sftp" if role == "source" else "s3")).lower()
+    if role == "source" or ctype == "sftp":
+        return {
+            "source_type": "sftp",
+            "source_host": p.get("host") or "",
+            "source_port": p.get("port") or "22",
+            "source_user": p.get("username") or "",
+            "source_pass": p.get("password") or "",
+            "source_key_file": p.get("key_file") or "",
+            "source_path": p.get("base_path") or "",
+        }
+    if ctype == "s3":
+        return {
+            "dest_type": "s3",
+            "s3_provider": p.get("s3_provider") or "Other",
+            "s3_access_key": p.get("s3_access_key") or "",
+            "s3_secret_key": p.get("s3_secret_key") or "",
+            "s3_region": p.get("s3_region") or "us-east-1",
+            "s3_endpoint": p.get("s3_endpoint") or "",
+            "s3_bucket": p.get("s3_bucket") or "",
+            "s3_path": p.get("base_path") or "",
+        }
+    return {
+        "dest_type": "ftp",
+        "ftp_host": p.get("host") or "",
+        "ftp_port": p.get("port") or "21",
+        "ftp_user": p.get("username") or "",
+        "ftp_pass": p.get("password") or "",
+        "ftp_path": p.get("base_path") or "",
+    }
 
 # --- Frontend Root ---
 @router.get("/", response_class=HTMLResponse)
@@ -179,6 +253,116 @@ async def control_task(action: str):
         "is_syncing": sync_engine.is_syncing
     }
 
+# --- Reusable Connection Profiles Endpoints ---
+@router.get("/api/profiles")
+async def list_profiles(role: Optional[str] = Query(None)):
+    profiles = database.get_all_profiles(role=role)
+    return {"profiles": [_mask_profile(p) for p in profiles]}
+
+@router.get("/api/profiles/{profile_id}")
+async def get_profile(profile_id: int):
+    profile = database.get_profile_by_id(profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Perfil de conexión no encontrado.")
+    return _mask_profile(profile)
+
+@router.post("/api/profiles")
+async def create_profile_endpoint(payload: ConnectionProfilePayload):
+    clean_name = (payload.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="El nombre del perfil es obligatorio.")
+    role = (payload.role or "source").strip().lower()
+    if role not in ("source", "destination"):
+        raise HTTPException(status_code=400, detail="Rol inválido. Use 'source' o 'destination'.")
+    conn_type = (payload.conn_type or ("sftp" if role == "source" else "s3")).strip().lower()
+    if conn_type not in ("sftp", "s3", "ftp"):
+        raise HTTPException(status_code=400, detail="Tipo de conexión inválido. Use 'sftp', 's3' o 'ftp'.")
+    existing = database.get_profile_by_name(clean_name)
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Ya existe un perfil con el nombre '{clean_name}'.")
+    try:
+        data = payload.model_dump()
+        data["name"] = clean_name
+        data["role"] = role
+        data["conn_type"] = conn_type
+        pid = database.create_profile(data)
+        database.add_log("INFO", f"Perfil general de {'origen' if role == 'source' else 'destino'} creado: {clean_name} ({conn_type.upper()})")
+        return {"status": "success", "profile_id": pid, "profile": _mask_profile(database.get_profile_by_id(pid)), "message": f"Perfil '{clean_name}' guardado con éxito."}
+    except Exception as e:
+        logger.exception(f"Error creando perfil '{clean_name}': {e}")
+        raise HTTPException(status_code=500, detail=f"Error interno al crear perfil: {e}")
+
+@router.put("/api/profiles/{profile_id}")
+async def update_profile_endpoint(profile_id: int, payload: ConnectionProfilePayload):
+    existing = database.get_profile_by_id(profile_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Perfil de conexión no encontrado.")
+    clean_name = (payload.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="El nombre del perfil es obligatorio.")
+    dup = database.get_profile_by_name(clean_name)
+    if dup and dup["id"] != profile_id:
+        raise HTTPException(status_code=400, detail=f"Ya existe otro perfil con el nombre '{clean_name}'.")
+    try:
+        data = payload.model_dump()
+        data["name"] = clean_name
+        if data.get("password") in ("********", "", None):
+            data.pop("password", None)
+        if data.get("s3_secret_key") in ("********", "", None):
+            data.pop("s3_secret_key", None)
+        database.update_profile(profile_id, data)
+        sync_engine.regenerate_configs_for_profile(profile_id)
+        updated = database.get_profile_by_id(profile_id)
+        database.add_log("INFO", f"Perfil general actualizado: {clean_name}. Tareas vinculadas sincronizadas.")
+        return {"status": "success", "profile": _mask_profile(updated), "message": f"Perfil '{clean_name}' actualizado correctamente."}
+    except Exception as e:
+        logger.exception(f"Error actualizando perfil {profile_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Error interno al actualizar perfil: {e}")
+
+@router.delete("/api/profiles/{profile_id}")
+async def delete_profile_endpoint(profile_id: int):
+    existing = database.get_profile_by_id(profile_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Perfil de conexión no encontrado.")
+    linked = database.get_tasks_using_profile(profile_id)
+    if linked:
+        aliases = ", ".join(t["alias"] for t in linked)
+        raise HTTPException(
+            status_code=400,
+            detail=f"No se puede eliminar '{existing['name']}' porque lo usan {len(linked)} tarea(s): {aliases}. Desvincúlalo primero."
+        )
+    database.delete_profile(profile_id)
+    database.add_log("INFO", f"Perfil general eliminado: {existing['name']}")
+    return {"status": "success", "message": f"Perfil '{existing['name']}' eliminado."}
+
+@router.post("/api/profiles/{profile_id}/ping")
+async def ping_profile_endpoint(profile_id: int):
+    profile = database.get_profile_by_id(profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Perfil de conexión no encontrado.")
+    settings = _profile_to_settings(profile)
+    target = "source" if profile.get("role") == "source" else "destination"
+    result = await asyncio.to_thread(RcloneManager.ping_endpoints, settings, target=target)
+    result["profile_name"] = profile.get("name")
+    return result
+
+@router.post("/api/profiles/test")
+async def test_profile_endpoint(payload: ConnectionProfilePayload):
+    data = payload.model_dump()
+    if data.get("id"):
+        existing = database.get_profile_by_id(int(data["id"]))
+        if existing:
+            if not data.get("password") or data.get("password") == "********":
+                data["password"] = existing.get("password") or ""
+            if not data.get("s3_secret_key") or data.get("s3_secret_key") == "********":
+                data["s3_secret_key"] = existing.get("s3_secret_key") or ""
+    settings = _profile_to_settings(data)
+    if (data.get("role") or "source").lower() == "source":
+        ok, msg = await asyncio.to_thread(RcloneManager.test_source_connection, settings)
+    else:
+        ok, msg = await asyncio.to_thread(RcloneManager.test_dest_connection, settings)
+    return {"success": ok, "message": msg}
+
 # --- Multi-Task Management Endpoints ---
 @router.get("/api/tasks")
 async def list_tasks():
@@ -202,11 +386,14 @@ async def create_task(payload: TaskPayload):
     if existing:
         raise HTTPException(status_code=400, detail=f"Ya existe una tarea con el alias '{payload.alias}'.")
     try:
-        task_id = database.create_task(payload.model_dump())
+        task_data = payload.model_dump()
+        if not (task_data.get("name") or "").strip():
+            task_data["name"] = task_data["alias"].strip().upper()
+        task_id = database.create_task(task_data)
         runner = sync_engine.get_or_create_runner(task_id)
         if payload.auto_start == 1:
             runner.start()
-        return {"status": "success", "task_id": task_id, "message": f"Tarea '{payload.name}' creada con éxito."}
+        return {"status": "success", "task_id": task_id, "message": f"Tarea '{task_data['name']}' creada con éxito."}
     except HTTPException:
         raise
     except Exception as e:
@@ -235,6 +422,8 @@ async def update_task_endpoint(task_id: int, payload: TaskPayload):
     
     data = payload.model_dump()
     data.pop("id", None)
+    if not (data.get("name") or "").strip():
+        data["name"] = (data.get("alias") or task.get("alias") or "").strip().upper()
     if data.get("source_pass") in ("********", "", None):
         del data["source_pass"]
     if data.get("s3_secret_key") in ("********", "", None):
@@ -322,6 +511,9 @@ async def scan_preview_task(payload: TestConnectionPayload):
                 if real_val:
                     settings[secret_field] = real_val
 
+    if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+        settings = database.resolve_task_config(settings)
+
     recursive = str(settings.get("recursive_scan", "1")) in ("1", "true", "True", True, 1)
     success, files, err = await asyncio.to_thread(
         RcloneManager.scan_source_files,
@@ -381,6 +573,229 @@ async def transfer_selected_files_endpoint(payload: TransferSelectedPayload):
     result = await sync_engine.transfer_selected_files(payload.file_ids)
     return result
 
+# --- Earthquake / Event List Matching & Auto-Upload Endpoints ---
+@router.post("/api/events/match")
+async def match_earthquake_events(payload: EventMatchPayload):
+    """
+    Parses a list of earthquake timestamps (date + hour + minute) and locates
+    the surrounding files (`files_before` before + closest + `files_after` after)
+    using the timestamp encoded in each filename.
+    Supports searching either local SQLite DB (instant) or live SFTP NAS scan.
+    """
+    events, invalid_lines = database.parse_event_list(payload.events_text)
+    if not events:
+        detail = "No se detectaron fechas/horas válidas en la lista de sismos."
+        if invalid_lines:
+            detail += f" Ejemplos no reconocidos: {', '.join(invalid_lines[:3])}"
+        return {
+            "success": False,
+            "message": detail,
+            "events": [],
+            "unique_files": [],
+            "unique_file_ids": [],
+            "unique_count": 0,
+            "total_size": 0,
+            "invalid_lines": invalid_lines,
+        }
+
+    search_mode = (payload.search_mode or "db").strip().lower()
+    scan_errors: List[str] = []
+
+    if search_mode == "nas":
+        target_tasks = []
+        if payload.task_id:
+            t = database.get_task_by_id(int(payload.task_id))
+            if not t:
+                raise HTTPException(status_code=404, detail="Tarea no encontrada.")
+            target_tasks = [t]
+        else:
+            target_tasks = database.get_all_tasks()
+
+        if not target_tasks:
+            return {
+                "success": False,
+                "message": "No hay tareas configuradas para escanear en el NAS.",
+                "events": [],
+                "unique_files": [],
+                "unique_file_ids": [],
+                "unique_count": 0,
+                "total_size": 0,
+                "invalid_lines": invalid_lines,
+            }
+
+        candidate_by_task: Dict[int, List[Dict[str, Any]]] = {}
+        for t in target_tasks:
+            t_id = t["id"]
+            t_alias = t.get("alias", "")
+            ok, scanned_files, err = await asyncio.to_thread(
+                RcloneManager.scan_source_files,
+                t,
+                bool(t.get("recursive_scan", 1)),
+                None
+            )
+            if not ok:
+                scan_errors.append(f"[{t_alias}] {err}")
+                continue
+            enriched = []
+            for f in scanned_files:
+                item = dict(f)
+                item["task_id"] = t_id
+                item["task_alias"] = t_alias
+                item["file_path"] = f.get("Path") or ""
+                item["file_name"] = f.get("Name") or ""
+                item["file_size"] = f.get("Size", 0)
+                item["mod_time"] = f.get("ModTime", "")
+                enriched.append(item)
+            candidate_by_task[t_id] = enriched
+
+        if not candidate_by_task and scan_errors:
+            return {
+                "success": False,
+                "message": "Error escaneando el NAS: " + " | ".join(scan_errors),
+                "events": [],
+                "unique_files": [],
+                "unique_file_ids": [],
+                "unique_count": 0,
+                "total_size": 0,
+                "invalid_lines": invalid_lines,
+                "scan_errors": scan_errors,
+            }
+
+        match_res = await asyncio.to_thread(
+            database.match_files_for_events,
+            events,
+            payload.files_before,
+            payload.files_after,
+            payload.task_id,
+            False,
+            payload.max_gap_minutes,
+            candidate_by_task,
+        )
+
+        # Register ONLY the matched event files in SQLite (no date filter applied) so they have real IDs
+        matched_by_task: Dict[int, List[Dict[str, Any]]] = {}
+        for mf in match_res["unique_files"]:
+            matched_by_task.setdefault(mf["task_id"], []).append({
+                "Path": mf["file_path"],
+                "Name": mf["file_name"],
+                "Size": mf["file_size"],
+                "ModTime": mf["mod_time"],
+            })
+
+        id_lookup: Dict[Tuple[int, str], Dict[str, Any]] = {}
+        for t in target_tasks:
+            t_id = t["id"]
+            if t_id in matched_by_task:
+                await asyncio.to_thread(
+                    database.map_task_files,
+                    t_id,
+                    t.get("alias", ""),
+                    matched_by_task[t_id],
+                    min_age_seconds=0,
+                    allow_overwrite=False,
+                    date_from=None,
+                    date_to=None,
+                )
+                for mf in matched_by_task[t_id]:
+                    row = database.get_file_by_path(mf["Path"], task_id=t_id)
+                    if row:
+                        id_lookup[(t_id, mf["Path"])] = row
+
+        # Attach DB ids and real statuses back to unique_files and events
+        skipped_completed = 0
+        final_unique = []
+        for uf in match_res["unique_files"]:
+            row = id_lookup.get((uf["task_id"], uf["file_path"]))
+            if row:
+                uf["id"] = row["id"]
+                uf["status"] = row.get("status", "pending")
+            if payload.skip_completed and uf["status"] == "completed":
+                skipped_completed += 1
+                continue
+            final_unique.append(uf)
+
+        for ev_r in match_res["events"]:
+            kept = []
+            for f in ev_r["files"]:
+                row = id_lookup.get((f["task_id"], f["file_path"]))
+                if row:
+                    f["id"] = row["id"]
+                    f["status"] = row.get("status", "pending")
+                if payload.skip_completed and f["status"] == "completed":
+                    continue
+                kept.append(f)
+            ev_r["files"] = kept
+            ev_r["matched_count"] = len(kept)
+
+        match_res["unique_files"] = final_unique
+        match_res["unique_file_ids"] = [f["id"] for f in final_unique if f.get("id") is not None]
+        match_res["unique_count"] = len(final_unique)
+        match_res["total_size"] = sum(int(f.get("file_size") or 0) for f in final_unique)
+        match_res["skipped_completed_count"] = skipped_completed
+        match_res["unmatched_events_count"] = sum(1 for ev_r in match_res["events"] if ev_r["matched_count"] == 0)
+    else:
+        match_res = await asyncio.to_thread(
+            database.match_files_for_events,
+            events,
+            payload.files_before,
+            payload.files_after,
+            payload.task_id,
+            payload.skip_completed,
+            payload.max_gap_minutes,
+            None,
+        )
+
+    msg = f"Se detectaron {len(events)} sismo(s) y {match_res['unique_count']} archivo(s) único(s) alrededor de ellos."
+    if match_res["unmatched_events_count"] > 0:
+        msg += f" ({match_res['unmatched_events_count']} sin archivos cercanos.)"
+    if scan_errors:
+        msg += f" Avisos NAS: {' | '.join(scan_errors)}"
+
+    return {
+        "success": True,
+        "message": msg,
+        "invalid_lines": invalid_lines,
+        "scan_errors": scan_errors,
+        **match_res,
+    }
+
+@router.post("/api/events/upload")
+async def upload_earthquake_event_files(payload: EventUploadPayload):
+    """
+    Immediately queues & uploads the matched earthquake event files,
+    using the exact same transfer mechanism as manual 'Enviar Seleccionados Ahora'.
+    """
+    unique_ids = list(dict.fromkeys(int(fid) for fid in payload.file_ids if fid))
+    if not unique_ids:
+        raise HTTPException(status_code=400, detail="No hay archivos válidos para subir.")
+
+    if not payload.background:
+        result = await sync_engine.transfer_selected_files(unique_ids)
+        return result
+
+    database.add_log("INFO", f"[SISMOS] Iniciando subida automática de {len(unique_ids)} archivo(s) seleccionados por lista de sismos.")
+
+    async def _run_bg_upload(ids: List[int]):
+        try:
+            res = await sync_engine.transfer_selected_files(ids)
+            database.add_log(
+                "INFO",
+                f"[SISMOS] Subida finalizada: {res.get('transferred', 0)} exitoso(s), {res.get('failed', 0)} con error."
+            )
+            ws_manager.broadcast_sync("files_changed")
+            sync_engine.broadcast_status()
+        except Exception as e:
+            logger.exception(f"Error en subida automática de lista de sismos: {e}")
+            database.add_log("ERROR", f"[SISMOS] Error en subida automática: {e}")
+
+    asyncio.create_task(_run_bg_upload(unique_ids))
+    return {
+        "success": True,
+        "started": True,
+        "total": len(unique_ids),
+        "message": f"Subida automática iniciada en segundo plano para {len(unique_ids)} archivo(s). Sigue el progreso en vivo en la tabla o en el banner superior."
+    }
+
 @router.post("/api/tasks/scan-all")
 async def scan_all_tasks_only_endpoint():
     """
@@ -408,6 +823,8 @@ async def ping_network_endpoints(payload: Optional[TestConnectionPayload] = None
     settings = {}
     if payload and payload.settings:
         settings = dict(payload.settings)
+        if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+            settings = database.resolve_task_config(settings)
     else:
         tasks = database.get_all_tasks()
         if tasks:
@@ -540,6 +957,9 @@ async def test_source_conn(payload: Optional[TestConnectionPayload] = None):
             else:
                 settings[k] = v
             
+    if payload and payload.settings and (payload.settings.get("source_profile_id") or payload.settings.get("dest_profile_id")):
+        settings = database.resolve_task_config(settings)
+
     success, msg = RcloneManager.test_source_connection(settings)
     return {"success": success, "message": msg}
 
@@ -567,6 +987,9 @@ async def test_dest_conn(payload: Optional[TestConnectionPayload] = None):
             else:
                 settings[k] = v
             
+    if payload and payload.settings and (payload.settings.get("source_profile_id") or payload.settings.get("dest_profile_id")):
+        settings = database.resolve_task_config(settings)
+
     success, msg = RcloneManager.test_dest_connection(settings)
     return {"success": success, "message": msg}
 

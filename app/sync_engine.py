@@ -744,6 +744,20 @@ class MultiSyncEngine:
         runner.sync_now()
         self.broadcast_status()
 
+    def regenerate_configs_for_profile(self, profile_id: int):
+        """Regenerates rclone.conf for all active task runners linked to a connection profile."""
+        linked_tasks = database.get_tasks_using_profile(profile_id)
+        for lt in linked_tasks:
+            t_id = lt["id"]
+            runner = self.runners.get(t_id)
+            if runner:
+                resolved = database.get_task_by_id(t_id)
+                if resolved:
+                    try:
+                        RcloneManager.generate_config_file(resolved, target_path=runner.conf_path)
+                    except Exception as e:
+                        logger.warning(f"Error regenerando rclone.conf para tarea {t_id} tras editar perfil {profile_id}: {e}")
+
     # --- Selective File Transfer ---
     async def transfer_selected_files(self, file_ids: List[int]) -> Dict[str, Any]:
         """

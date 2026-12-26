@@ -28,6 +28,7 @@ class TestDataSyncApp(unittest.TestCase):
             conn.execute("DELETE FROM system_logs")
             conn.execute("DELETE FROM sync_history")
             conn.execute("DELETE FROM sync_tasks")
+            conn.execute("DELETE FROM connection_profiles")
         self.client = TestClient(app)
 
     def test_database_init_and_stats(self):
@@ -1700,6 +1701,214 @@ class TestDataSyncApp(unittest.TestCase):
             self.assertIn("--sftp-known-hosts-file", cmd)
             self.assertIn("--sftp-md5sum-command", cmd)
             self.assertIn("--sftp-sha1sum-command", cmd)
+
+    def test_join_remote_path(self):
+        """Verify base_path + task subfolder joining avoids doubling and preserves overrides."""
+        self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla", "FBE"), "NAS-A/ETESAL_Acajutla/FBE")
+        self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla/", "/StrainRate"), "/StrainRate")
+        self.assertEqual(database.join_remote_path("/NAS-A/ETESAL_Acajutla", "StrainRate"), "/NAS-A/ETESAL_Acajutla/StrainRate")
+        # Avoid doubling if subfolder already starts with base_path
+        self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla", "NAS-A/ETESAL_Acajutla/FBE"), "NAS-A/ETESAL_Acajutla/FBE")
+        self.assertEqual(database.join_remote_path("NAS-A/ETESAL_Acajutla", ""), "NAS-A/ETESAL_Acajutla")
+        self.assertEqual(database.join_remote_path("", "FBE"), "FBE")
+
+    def test_connection_profiles_crud_and_task_inheritance(self):
+        """Verify general source/destination profiles resolve into linked tasks (FBE & StrainRate)."""
+        # 1. Create general source profile
+        src_res = self.client.post("/api/profiles", json={
+            "name": "NAS Acajutla",
+            "role": "source",
+            "conn_type": "sftp",
+            "host": "192.168.0.10",
+            "port": "22",
+            "username": "das_user",
+            "password": "secret_nas_password",
+            "base_path": "NAS-A/ETESAL_Acajutla"
+        })
+        self.assertEqual(src_res.status_code, 200)
+        src_pid = src_res.json()["profile_id"]
+        self.assertEqual(src_res.json()["profile"]["password"], "********")
+
+        # 2. Create general S3 destination profile
+        dst_res = self.client.post("/api/profiles", json={
+            "name": "S3 RustFS Server",
+            "role": "destination",
+            "conn_type": "s3",
+            "s3_provider": "Other",
+            "s3_endpoint": "http://s3.internal:9000",
+            "s3_region": "us-east-1",
+            "s3_access_key": "MINIO_ACCESS",
+            "s3_secret_key": "MINIO_SECRET",
+            "base_path": ""
+        })
+        self.assertEqual(dst_res.status_code, 200)
+        dst_pid = dst_res.json()["profile_id"]
+
+        # 3. Create FBE & StrainRate tasks specifying only subfolder & bucket
+        fbe_res = self.client.post("/api/tasks", json={
+            "name": "FBE Acajutla",
+            "alias": "FBE_PROF",
+            "source_profile_id": src_pid,
+            "source_path": "FBE",
+            "dest_profile_id": dst_pid,
+            "s3_bucket": "acajutla-fbe",
+            "auto_start": 0
+        })
+        self.assertEqual(fbe_res.status_code, 200)
+        fbe_id = fbe_res.json()["task_id"]
+
+        sr_res = self.client.post("/api/tasks", json={
+            "name": "StrainRate Acajutla",
+            "alias": "SR_PROF",
+            "source_profile_id": src_pid,
+            "source_path": "StrainRate",
+            "dest_profile_id": dst_pid,
+            "s3_bucket": "acajutla-strainrate",
+            "auto_start": 0
+        })
+        self.assertEqual(sr_res.status_code, 200)
+        sr_id = sr_res.json()["task_id"]
+
+        # 4. Verify resolved config & raw subpath preserved
+        fbe_task = database.get_task_by_id(fbe_id)
+        self.assertEqual(fbe_task["source_host"], "192.168.0.10")
+        self.assertEqual(fbe_task["source_pass"], "secret_nas_password")
+        self.assertEqual(fbe_task["source_path"], "NAS-A/ETESAL_Acajutla/FBE")
+        self.assertEqual(fbe_task["raw_source_path"], "FBE")
+        self.assertEqual(fbe_task["s3_bucket"], "acajutla-fbe")
+        self.assertEqual(fbe_task["s3_endpoint"], "http://s3.internal:9000")
+        self.assertEqual(fbe_task["s3_secret_key"], "MINIO_SECRET")
+
+        sr_task = database.get_task_by_id(sr_id)
+        self.assertEqual(sr_task["source_path"], "NAS-A/ETESAL_Acajutla/StrainRate")
+        self.assertEqual(sr_task["s3_bucket"], "acajutla-strainrate")
+
+        # 5. Verify profile cannot be deleted while tasks depend on it
+        del_fail = self.client.delete(f"/api/profiles/{src_pid}")
+        self.assertEqual(del_fail.status_code, 400)
+
+        # 6. Verify updating profile propagates to linked tasks immediately (password preserved when masked)
+        upd_res = self.client.put(f"/api/profiles/{src_pid}", json={
+            "name": "NAS Acajutla",
+            "role": "source",
+            "conn_type": "sftp",
+            "host": "192.168.0.99",
+            "port": "22",
+            "username": "das_user",
+            "password": "********",
+            "base_path": "NAS-B/ETESAL_Acajutla"
+        })
+        self.assertEqual(upd_res.status_code, 200)
+        fbe_after = database.get_task_by_id(fbe_id)
+        self.assertEqual(fbe_after["source_host"], "192.168.0.99")
+        self.assertEqual(fbe_after["source_pass"], "secret_nas_password")
+        self.assertEqual(fbe_after["source_path"], "NAS-B/ETESAL_Acajutla/FBE")
+
+        # 7. Verify RcloneManager resolves linked profiles for destination target & config
+        target = RcloneManager.get_destination_target(fbe_after, "2026-10-06/file_20261006T000038-0600_1.h5")
+        self.assertIn("dest_remote:acajutla-fbe/", target)
+
+    def test_parse_event_list_and_match_files_around_earthquakes(self):
+        """Verify earthquake list parsing and matching N files before/after each timestamp."""
+        raw = """
+        # Lista de prueba
+        fecha,etiqueta
+        2026-10-06 00:05
+        2026-10-06T00:06:10, Sismo M4.2
+        07/10/2026 11:27, Evento Acajutla
+        2026-11-20 09:00, Sin archivos cercanos
+        linea invalida
+        """
+        events, invalid = database.parse_event_list(raw)
+        self.assertEqual(len(events), 4)
+        self.assertEqual(invalid, ["linea invalida"])
+        self.assertEqual(events[1]["label"], "Sismo M4.2")
+        self.assertEqual(events[2]["timestamp"], "2026-10-07 11:27:00")
+
+        task_id = database.create_task({
+            "name": "FBE Events",
+            "alias": "FBE_EV",
+            "source_host": "nas.local",
+            "source_user": "user",
+            "source_path": "FBE"
+        })
+        files = [
+            {
+                "Path": f"2026-10-06/ETESAL_Acajutla_Fbe_20261006T00{minute:02d}38-0600_{7900 + minute}.h5",
+                "Name": f"ETESAL_Acajutla_Fbe_20261006T00{minute:02d}38-0600_{7900 + minute}.h5",
+                "Size": 1000 + minute,
+                "ModTime": "2026-10-05T23:00:00-06:00"
+            }
+            for minute in range(0, 12)
+        ]
+        database.map_task_files(task_id, "FBE_EV", files, min_age_seconds=0)
+
+        # Match only first event with 2 before + 1 closest + 2 after = 5 files
+        res = database.match_files_for_events(
+            [events[0]], files_before=2, files_after=2, task_id=task_id, max_gap_minutes=30
+        )
+        self.assertEqual(res["unique_count"], 5)
+        self.assertEqual(res["unmatched_events_count"], 0)
+        matched_names = [f["file_name"] for f in res["unique_files"]]
+        # Event is 00:05:00 -> closest is 00:04:38 (22s diff), so window is 02, 03, 04, 05, 06
+        self.assertTrue(any("000238" in n for n in matched_names))
+        self.assertTrue(any("000438" in n for n in matched_names))
+        self.assertTrue(any("000638" in n for n in matched_names))
+
+        # Test unmatched event far outside tolerance
+        res_far = database.match_files_for_events(
+            [events[3]], files_before=2, files_after=2, task_id=task_id, max_gap_minutes=60
+        )
+        self.assertEqual(res_far["unique_count"], 0)
+        self.assertEqual(res_far["unmatched_events_count"], 1)
+
+    def test_events_api_match_and_upload(self):
+        """Verify /api/events/match (db & nas modes) and /api/events/upload."""
+        task_id = database.create_task({
+            "name": "FBE API Events",
+            "alias": "FBE_API_EV",
+            "source_host": "nas.local",
+            "source_user": "user",
+            "source_path": "FBE"
+        })
+        nas_files = [
+            {
+                "Path": f"2026-10-08/Fbe_20261008T10{minute:02d}00-0600_{minute}.h5",
+                "Name": f"Fbe_20261008T10{minute:02d}00-0600_{minute}.h5",
+                "Size": 500,
+                "ModTime": "2026-10-08T10:00:00-06:00"
+            }
+            for minute in range(0, 10)
+        ]
+
+        # NAS mode scans & registers ONLY the matched 3 files (1 before + closest + 1 after)
+        with unittest.mock.patch("app.rclone_manager.RcloneManager.scan_source_files", return_value=(True, nas_files, "")):
+            res = self.client.post("/api/events/match", json={
+                "events_text": "2026-10-08 10:05, Sismo Test",
+                "files_before": 1,
+                "files_after": 1,
+                "task_id": task_id,
+                "search_mode": "nas",
+                "max_gap_minutes": 30
+            })
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertTrue(data["success"])
+            self.assertEqual(data["unique_count"], 3)
+            self.assertEqual(len(data["unique_file_ids"]), 3)
+
+        # Confirm only those 3 files were added to SQLite for this task
+        self.assertEqual(len(database.get_pending_task_files(task_id, limit=50)), 3)
+
+        # Upload matched IDs synchronously via /api/events/upload
+        with unittest.mock.patch("app.rclone_manager.RcloneManager.execute_file_transfer", return_value=(True, "OK")):
+            up_res = self.client.post("/api/events/upload", json={
+                "file_ids": data["unique_file_ids"],
+                "background": False
+            })
+            self.assertEqual(up_res.status_code, 200)
+            self.assertEqual(up_res.json()["transferred"], 3)
+            self.assertEqual(up_res.json()["failed"], 0)
 
 if __name__ == "__main__":
     unittest.main()

@@ -94,6 +94,14 @@ class RcloneManager:
         Target path defaults to RCLONE_CONF_PATH.
         """
         conf_path = target_path or RCLONE_CONF_PATH
+
+        # Resolve linked general connection profiles if present
+        if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+            try:
+                from app import database
+                settings = database.resolve_task_config(dict(settings))
+            except Exception:
+                pass
         
         # 1. Source SFTP Section
         sftp_pass = settings.get("source_pass", "")
@@ -251,6 +259,12 @@ class RcloneManager:
             tmp_path = Path(tmp.name)
             
         try:
+            if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+                try:
+                    from app import database
+                    settings = database.resolve_task_config(dict(settings))
+                except Exception:
+                    pass
             cls.generate_config_file(settings, target_path=tmp_path)
             src_path = settings.get("source_path", "").strip()
             target = f"sftp_source:{src_path}" if src_path else "sftp_source:"
@@ -297,6 +311,12 @@ class RcloneManager:
             tmp_path = Path(tmp.name)
             
         try:
+            if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+                try:
+                    from app import database
+                    settings = database.resolve_task_config(dict(settings))
+                except Exception:
+                    pass
             cls.generate_config_file(settings, target_path=tmp_path)
             
             if dest_type == "s3":
@@ -455,6 +475,12 @@ class RcloneManager:
             tmp_path = Path(tmp.name)
             
         try:
+            if settings.get("source_profile_id") or settings.get("dest_profile_id"):
+                try:
+                    from app import database
+                    settings = database.resolve_task_config(dict(settings))
+                except Exception:
+                    pass
             cls.generate_config_file(settings, target_path=tmp_path)
             raw_src = settings.get("source_path", "").strip()
             is_abs = raw_src.startswith("/")

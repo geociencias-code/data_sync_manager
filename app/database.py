@@ -171,6 +171,35 @@ def init_db():
             cursor.execute("ALTER TABLE sync_tasks ADD COLUMN max_files_per_cycle INTEGER NOT NULL DEFAULT 0")
         if "max_concurrent_transfers" not in sync_task_cols:
             cursor.execute("ALTER TABLE sync_tasks ADD COLUMN max_concurrent_transfers INTEGER NOT NULL DEFAULT 1")
+        if "source_profile_id" not in sync_task_cols:
+            cursor.execute("ALTER TABLE sync_tasks ADD COLUMN source_profile_id INTEGER")
+        if "dest_profile_id" not in sync_task_cols:
+            cursor.execute("ALTER TABLE sync_tasks ADD COLUMN dest_profile_id INTEGER")
+
+        # 2.2 Reusable General Connection Profiles (Source NAS / Destination S3 or FTP)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS connection_profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                role TEXT NOT NULL,                    -- 'source' o 'destination'
+                conn_type TEXT NOT NULL DEFAULT 'sftp', -- 'sftp', 's3', 'ftp'
+                host TEXT DEFAULT '',
+                port TEXT DEFAULT '',
+                username TEXT DEFAULT '',
+                password TEXT DEFAULT '',
+                key_file TEXT DEFAULT '',
+                base_path TEXT DEFAULT '',             -- ej. 'NAS-A/ETESAL_Acajutla'
+                s3_provider TEXT DEFAULT 'Other',
+                s3_access_key TEXT DEFAULT '',
+                s3_secret_key TEXT DEFAULT '',
+                s3_region TEXT DEFAULT 'us-east-1',
+                s3_endpoint TEXT DEFAULT '',
+                s3_bucket TEXT DEFAULT '',             -- bucket por defecto opcional
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_profiles_role ON connection_profiles(role);")
 
         # 3. Task state & Scheduler control table (holds singleton record id=1)
         cursor.execute("""
@@ -274,12 +303,236 @@ def update_settings(settings_dict: Dict[str, str]):
                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
             """, (k, str(v)))
 
+# --- Reusable Connection Profiles & Path Resolution ---
+def join_remote_path(base: Optional[str], sub: Optional[str]) -> str:
+    """
+    Cleanly joins a general profile base_path (e.g. 'NAS-A/ETESAL_Acajutla')
+    with a task-specific subpath (e.g. 'FBE' or 'StrainRate').
+    - Preserves leading '/' when base is absolute.
+    - Treats a subpath starting with '/' as an explicit full-path override.
+    - Avoids doubling if subpath already starts with base_path.
+    """
+    raw_base = str(base or "").strip().replace("\\", "/")
+    raw_sub = str(sub or "").strip().replace("\\", "/")
+    if not raw_sub:
+        return raw_base
+    if raw_sub.startswith("/"):
+        return raw_sub
+    if not raw_base:
+        return raw_sub
+
+    is_abs = raw_base.startswith("/")
+    clean_base = raw_base.strip("/")
+    clean_sub = raw_sub.strip("/")
+
+    if not clean_base:
+        return f"/{clean_sub}" if is_abs else clean_sub
+    if clean_sub.lower() == clean_base.lower() or clean_sub.lower().startswith(clean_base.lower() + "/"):
+        return f"/{clean_sub}" if is_abs else clean_sub
+
+    joined = f"{clean_base}/{clean_sub}"
+    return f"/{joined}" if is_abs else joined
+
+def _normalize_profile_id(val: Any) -> Optional[int]:
+    if val is None or val == "" or str(val).strip() in ("0", "none", "null", "None"):
+        return None
+    try:
+        pid = int(val)
+        return pid if pid > 0 else None
+    except (ValueError, TypeError):
+        return None
+
+def get_all_profiles(role: Optional[str] = None) -> List[Dict[str, Any]]:
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if role:
+            cursor.execute("SELECT * FROM connection_profiles WHERE role = ? ORDER BY name ASC", (role.strip().lower(),))
+        else:
+            cursor.execute("SELECT * FROM connection_profiles ORDER BY role ASC, name ASC")
+        profiles = [dict(r) for r in cursor.fetchall()]
+
+        cursor.execute("""
+            SELECT source_profile_id, dest_profile_id FROM sync_tasks
+            WHERE source_profile_id IS NOT NULL OR dest_profile_id IS NOT NULL
+        """)
+        counts: Dict[int, int] = {}
+        for row in cursor.fetchall():
+            sp = row["source_profile_id"]
+            dp = row["dest_profile_id"]
+            if sp:
+                counts[sp] = counts.get(sp, 0) + 1
+            if dp:
+                counts[dp] = counts.get(dp, 0) + 1
+
+        for p in profiles:
+            p["task_count"] = counts.get(p["id"], 0)
+        return profiles
+
+def get_profile_by_id(profile_id: int) -> Optional[Dict[str, Any]]:
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM connection_profiles WHERE id = ?", (int(profile_id),))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+def get_profile_by_name(name: str) -> Optional[Dict[str, Any]]:
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM connection_profiles WHERE LOWER(name) = LOWER(?)", (name.strip(),))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+def create_profile(data: Dict[str, Any]) -> int:
+    role = str(data.get("role", "source") or "source").strip().lower()
+    default_type = "sftp" if role == "source" else "s3"
+    conn_type = str(data.get("conn_type", default_type) or default_type).strip().lower()
+    default_port = "22" if conn_type == "sftp" else ("21" if conn_type == "ftp" else "")
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO connection_profiles (
+                name, role, conn_type, host, port, username, password, key_file, base_path,
+                s3_provider, s3_access_key, s3_secret_key, s3_region, s3_endpoint, s3_bucket
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            str(data.get("name", "") or "").strip(),
+            role,
+            conn_type,
+            str(data.get("host", "") or "").strip(),
+            str(data.get("port", default_port) or default_port).strip(),
+            str(data.get("username", "") or "").strip(),
+            data.get("password", "") or "",
+            str(data.get("key_file", "") or "").strip(),
+            str(data.get("base_path", "") or "").strip(),
+            str(data.get("s3_provider", "Other") or "Other").strip(),
+            str(data.get("s3_access_key", "") or "").strip(),
+            data.get("s3_secret_key", "") or "",
+            str(data.get("s3_region", "us-east-1") or "us-east-1").strip(),
+            str(data.get("s3_endpoint", "") or "").strip(),
+            str(data.get("s3_bucket", "") or "").strip(),
+        ))
+        return cursor.lastrowid
+
+def update_profile(profile_id: int, data: Dict[str, Any]) -> bool:
+    fields = [
+        "name", "role", "conn_type", "host", "port", "username", "key_file", "base_path",
+        "s3_provider", "s3_access_key", "s3_region", "s3_endpoint", "s3_bucket"
+    ]
+    updates = []
+    params = []
+    for f in fields:
+        if f in data and data[f] is not None:
+            updates.append(f"{f} = ?")
+            val = data[f]
+            if isinstance(val, str):
+                val = val.strip()
+            if f in ("role", "conn_type") and isinstance(val, str):
+                val = val.lower()
+            params.append(val)
+
+    for secret_field in ("password", "s3_secret_key"):
+        val = data.get(secret_field)
+        if val is not None and val != "" and val != "********":
+            updates.append(f"{secret_field} = ?")
+            params.append(val)
+
+    if not updates:
+        return False
+
+    updates.append("updated_at = CURRENT_TIMESTAMP")
+    params.append(int(profile_id))
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(f"UPDATE connection_profiles SET {', '.join(updates)} WHERE id = ?", params)
+        return cursor.rowcount > 0
+
+def delete_profile(profile_id: int) -> bool:
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM connection_profiles WHERE id = ?", (int(profile_id),))
+        return cursor.rowcount > 0
+
+def get_tasks_using_profile(profile_id: int) -> List[Dict[str, Any]]:
+    pid = int(profile_id)
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, name, alias FROM sync_tasks WHERE source_profile_id = ? OR dest_profile_id = ?",
+            (pid, pid)
+        )
+        return [dict(r) for r in cursor.fetchall()]
+
+def resolve_task_config(task: Dict[str, Any], profiles_map: Optional[Dict[int, Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """
+    Resolves a task's effective source & destination credentials and full paths
+    by inheriting from linked general connection_profiles when configured.
+    Preserves raw task fields under 'raw_*' keys so editing a task never doubles base_path.
+    """
+    resolved = dict(task)
+    resolved["raw_source_path"] = task.get("source_path") or ""
+    resolved["raw_s3_bucket"] = task.get("s3_bucket") or ""
+    resolved["raw_s3_path"] = task.get("s3_path") or ""
+    resolved["raw_ftp_path"] = task.get("ftp_path") or ""
+    resolved["source_profile_name"] = ""
+    resolved["source_base_path"] = ""
+    resolved["dest_profile_name"] = ""
+    resolved["dest_base_path"] = ""
+
+    sp_id = _normalize_profile_id(task.get("source_profile_id"))
+    dp_id = _normalize_profile_id(task.get("dest_profile_id"))
+
+    def _fetch_profile(pid: int) -> Optional[Dict[str, Any]]:
+        if profiles_map is not None:
+            return profiles_map.get(pid)
+        return get_profile_by_id(pid)
+
+    if sp_id:
+        sp = _fetch_profile(sp_id)
+        if sp:
+            resolved["source_profile_name"] = sp.get("name") or ""
+            resolved["source_base_path"] = sp.get("base_path") or ""
+            resolved["source_type"] = sp.get("conn_type") or "sftp"
+            resolved["source_host"] = sp.get("host") or ""
+            resolved["source_port"] = sp.get("port") or "22"
+            resolved["source_user"] = sp.get("username") or ""
+            resolved["source_pass"] = sp.get("password") or ""
+            resolved["source_key_file"] = sp.get("key_file") or ""
+            resolved["source_path"] = join_remote_path(sp.get("base_path"), task.get("source_path"))
+
+    if dp_id:
+        dp = _fetch_profile(dp_id)
+        if dp:
+            d_type = (dp.get("conn_type") or "s3").lower()
+            resolved["dest_profile_name"] = dp.get("name") or ""
+            resolved["dest_base_path"] = dp.get("base_path") or ""
+            resolved["dest_type"] = d_type
+            if d_type == "s3":
+                resolved["s3_provider"] = dp.get("s3_provider") or "Other"
+                resolved["s3_access_key"] = dp.get("s3_access_key") or ""
+                resolved["s3_secret_key"] = dp.get("s3_secret_key") or ""
+                resolved["s3_region"] = dp.get("s3_region") or "us-east-1"
+                resolved["s3_endpoint"] = dp.get("s3_endpoint") or ""
+                task_bucket = str(task.get("s3_bucket") or "").strip()
+                resolved["s3_bucket"] = task_bucket or (dp.get("s3_bucket") or "")
+                resolved["s3_path"] = join_remote_path(dp.get("base_path"), task.get("s3_path"))
+            else:
+                resolved["ftp_host"] = dp.get("host") or ""
+                resolved["ftp_port"] = dp.get("port") or "21"
+                resolved["ftp_user"] = dp.get("username") or ""
+                resolved["ftp_pass"] = dp.get("password") or ""
+                resolved["ftp_path"] = join_remote_path(dp.get("base_path"), task.get("ftp_path"))
+
+    return resolved
+
 # --- Multi-Task Management Operations (Tasks Table) ---
 def get_all_tasks() -> List[Dict[str, Any]]:
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM sync_tasks ORDER BY id ASC")
         tasks = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute("SELECT * FROM connection_profiles")
+        profiles_map = {row["id"]: dict(row) for row in cursor.fetchall()}
         
         # Fast single covering-index query for all tasks
         cursor.execute("""
@@ -298,31 +551,44 @@ def get_all_tasks() -> List[Dict[str, Any]]:
         """)
         stats_map = {row["task_id"]: dict(row) for row in cursor.fetchall()}
         
+        resolved_tasks = []
         for t in tasks:
-            s = stats_map.get(t["id"], {})
-            t["total_files"] = s.get("total", 0)
-            t["completed_files"] = s.get("completed", 0)
-            t["transferring_files"] = s.get("transferring", 0)
-            t["error_files"] = s.get("error", 0)
-            t["pending_files"] = s.get("pending", 0)
-            t["total_size"] = s.get("total_size", 0)
-            t["completed_size"] = s.get("completed_size", 0)
+            rt = resolve_task_config(t, profiles_map=profiles_map)
+            s = stats_map.get(rt["id"], {})
+            rt["total_files"] = s.get("total", 0)
+            rt["completed_files"] = s.get("completed", 0)
+            rt["transferring_files"] = s.get("transferring", 0)
+            rt["error_files"] = s.get("error", 0)
+            rt["pending_files"] = s.get("pending", 0)
+            rt["total_size"] = s.get("total_size", 0)
+            rt["completed_size"] = s.get("completed_size", 0)
+            resolved_tasks.append(rt)
             
-        return tasks
+        return resolved_tasks
 
 def get_task_by_id(task_id: int) -> Optional[Dict[str, Any]]:
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM sync_tasks WHERE id = ?", (task_id,))
         row = cursor.fetchone()
-        return dict(row) if row else None
+        if not row:
+            return None
+        task = dict(row)
+        cursor.execute("SELECT * FROM connection_profiles")
+        profiles_map = {r["id"]: dict(r) for r in cursor.fetchall()}
+        return resolve_task_config(task, profiles_map=profiles_map)
 
 def get_task_by_alias(alias: str) -> Optional[Dict[str, Any]]:
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM sync_tasks WHERE alias = ?", (alias.strip().upper(),))
         row = cursor.fetchone()
-        return dict(row) if row else None
+        if not row:
+            return None
+        task = dict(row)
+        cursor.execute("SELECT * FROM connection_profiles")
+        profiles_map = {r["id"]: dict(r) for r in cursor.fetchall()}
+        return resolve_task_config(task, profiles_map=profiles_map)
 
 def parse_iso_datetime(dt_str: Optional[str]) -> Optional[datetime]:
     """Parses ISO-8601 timestamps from rclone into UTC-aware datetime objects."""
@@ -483,6 +749,8 @@ def parse_filter_datetime(val: Optional[Union[str, datetime]], is_end_of_day: bo
 
 def create_task(data: Dict[str, Any]) -> int:
     alias = data.get("alias", "").strip().upper()
+    sp_id = _normalize_profile_id(data.get("source_profile_id"))
+    dp_id = _normalize_profile_id(data.get("dest_profile_id"))
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -492,8 +760,9 @@ def create_task(data: Dict[str, Any]) -> int:
                 dest_type, s3_provider, s3_bucket, s3_access_key, s3_secret_key, s3_region, s3_endpoint, s3_path,
                 ftp_host, ftp_port, ftp_user, ftp_pass, ftp_path,
                 date_from, date_to, organize_by_date, max_files_per_cycle, max_concurrent_transfers,
-                sync_interval, min_file_age, recursive_scan, auto_start, state
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                sync_interval, min_file_age, recursive_scan, auto_start, state,
+                source_profile_id, dest_profile_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             str(data.get("name", "") or "").strip() or f"Tarea {alias}",
             alias,
@@ -527,7 +796,9 @@ def create_task(data: Dict[str, Any]) -> int:
             int(data.get("min_file_age", 2) or 2),
             1 if str(data.get("recursive_scan", "1")) in ("1", "true", "True") else 0,
             1 if str(data.get("auto_start", "1")) in ("1", "true", "True") else 0,
-            "stopped"
+            "stopped",
+            sp_id,
+            dp_id
         ))
         return cursor.lastrowid
 
@@ -541,14 +812,17 @@ def update_task(task_id: int, data: Dict[str, Any]) -> bool:
             "dest_type", "s3_provider", "s3_bucket", "s3_access_key", "s3_region", "s3_endpoint", "s3_path",
             "ftp_host", "ftp_port", "ftp_user", "ftp_path",
             "date_from", "date_to", "organize_by_date", "max_files_per_cycle", "max_concurrent_transfers",
-            "sync_interval", "min_file_age", "recursive_scan", "auto_start"
+            "sync_interval", "min_file_age", "recursive_scan", "auto_start",
+            "source_profile_id", "dest_profile_id"
         ]
         updates = []
         params = []
         for f in fields:
             if f in data:
                 val = data[f]
-                if f == "alias" and val:
+                if f in ("source_profile_id", "dest_profile_id"):
+                    val = _normalize_profile_id(val)
+                elif f == "alias" and val:
                     val = str(val).strip().upper()
                 elif f in ("organize_by_date", "recursive_scan", "auto_start"):
                     val = 1 if str(val) in ("1", "true", "True") else 0
@@ -1208,3 +1482,243 @@ def get_logs(limit: int = 50) -> List[Dict[str, Any]]:
             SELECT * FROM system_logs ORDER BY id DESC LIMIT ?
         """, (limit,))
         return [dict(row) for row in cursor.fetchall()]
+
+# --- Earthquake / Event List Parsing & File Matching ---
+def parse_event_datetime(text: str) -> Optional[datetime]:
+    """
+    Parses a single earthquake timestamp (date + hour + minute, optional seconds)
+    into a UTC-tagged nominal datetime matching extract_datetime_from_filename().
+    Supports:
+      - YYYY-MM-DD HH:MM[:SS]
+      - YYYY-MM-DDTHH:MM[:SS][±HH:MM|Z]
+      - YYYY/MM/DD HH:MM[:SS]
+      - DD/MM/YYYY HH:MM[:SS]
+      - DD-MM-YYYY HH:MM[:SS]
+    """
+    s = str(text or "").strip()
+    if not s:
+        return None
+
+    # 1. Year-first: YYYY-MM-DD or YYYY/MM/DD followed by HH:MM(:SS)?
+    m = re.search(r'\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])[T\s]+([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?', s)
+    if m:
+        y, mo, d, h, mi = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), int(m.group(5))
+        sec = int(m.group(6)) if m.group(6) else 0
+        try:
+            return datetime(y, mo, d, h, mi, sec, tzinfo=timezone.utc)
+        except ValueError:
+            return None
+
+    # 2. Day-first (ES/LatAm format): DD/MM/YYYY or DD-MM-YYYY followed by HH:MM(:SS)?
+    m = re.search(r'\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})[T\s]+([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?', s)
+    if m:
+        d, mo, y, h, mi = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), int(m.group(5))
+        sec = int(m.group(6)) if m.group(6) else 0
+        try:
+            return datetime(y, mo, d, h, mi, sec, tzinfo=timezone.utc)
+        except ValueError:
+            return None
+
+    # 3. Compact ISO: YYYYMMDDTHHMM(SS)?
+    m = re.search(r'\b(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3])([0-5]\d)([0-5]\d)?\b', s)
+    if m:
+        y, mo, d, h, mi = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), int(m.group(5))
+        sec = int(m.group(6)) if m.group(6) else 0
+        try:
+            return datetime(y, mo, d, h, mi, sec, tzinfo=timezone.utc)
+        except ValueError:
+            return None
+
+    return None
+
+def parse_event_list(raw_text: str) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """
+    Parses a multi-line earthquake/event list.
+    Blank lines and lines starting with '#' are ignored.
+    Optional labels separated by ',', ';', '|' or tab are preserved.
+    Returns (events, invalid_lines).
+    """
+    events: List[Dict[str, Any]] = []
+    invalid: List[str] = []
+    if not raw_text:
+        return events, invalid
+
+    for line_no, raw_line in enumerate(str(raw_text).splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+
+        dt = parse_event_datetime(line)
+        if not dt:
+            # Skip common CSV header rows before any valid event has been parsed
+            low = line.lower()
+            if not events and any(k in low for k in ("fecha", "date", "timestamp", "hora", "time")):
+                continue
+            invalid.append(line)
+            continue
+
+        # Extract optional label from CSV/delimited parts
+        label = ""
+        parts = [p.strip() for p in re.split(r'[,;|\t]+', line) if p.strip()]
+        if len(parts) > 1:
+            non_dt_parts = [p for p in parts if not parse_event_datetime(p)]
+            # Avoid keeping a standalone time column if date and time were split across columns
+            filtered_labels = [p for p in non_dt_parts if not re.fullmatch(r'\d{1,2}:\d{2}(:\d{2})?', p)]
+            label = " ".join(filtered_labels).strip()
+
+        events.append({
+            "index": len(events) + 1,
+            "raw": line,
+            "label": label or f"Sismo #{len(events) + 1}",
+            "datetime": dt,
+            "timestamp": dt.strftime("%Y-%m-%d %H:%M:%S"),
+        })
+
+    return events, invalid
+
+def match_files_for_events(
+    events: List[Dict[str, Any]],
+    files_before: int = 2,
+    files_after: int = 2,
+    task_id: Optional[int] = None,
+    skip_completed: bool = False,
+    max_gap_minutes: int = 60,
+    candidate_files_by_task: Optional[Dict[int, List[Dict[str, Any]]]] = None,
+) -> Dict[str, Any]:
+    """
+    Finds the surrounding files around each earthquake timestamp using the
+    timestamp encoded in each filename (falling back to mod_time).
+
+    For each event and each task timeline:
+      - Locates the closest file to the event timestamp.
+      - Respects max_gap_minutes (0 = unlimited) so unrelated distant files are never grabbed.
+      - Collects `files_before` files before + the closest file + `files_after` files after.
+    Returns matched events breakdown, deduplicated unique files list, IDs, and totals.
+    """
+    n_before = max(0, int(files_before or 0))
+    n_after = max(0, int(files_after or 0))
+    max_gap_sec = max(0, int(max_gap_minutes or 0)) * 60
+
+    # Build per-task sorted timelines: { task_id: [(file_dt, file_dict), ...] }
+    timelines: Dict[int, List[Tuple[datetime, Dict[str, Any]]]] = {}
+    task_names: Dict[int, str] = {}
+
+    if candidate_files_by_task is not None:
+        for t_id, f_list in candidate_files_by_task.items():
+            entries = []
+            for f in f_list:
+                fname = f.get("file_name") or f.get("Name") or f.get("file_path") or f.get("Path") or ""
+                mod_t = f.get("mod_time") or f.get("ModTime") or ""
+                dt = extract_datetime_from_filename(fname, mod_t)
+                if dt:
+                    entries.append((dt, f))
+                    if not task_names.get(t_id):
+                        task_names[t_id] = f.get("task_alias") or f"#{t_id}"
+            entries.sort(key=lambda pair: pair[0])
+            if entries:
+                timelines[t_id] = entries
+    else:
+        with get_db() as conn:
+            cursor = conn.cursor()
+            if task_id is not None:
+                cursor.execute(
+                    "SELECT id, task_id, task_alias, file_path, file_name, file_size, mod_time, status FROM files WHERE task_id = ?",
+                    (int(task_id),)
+                )
+            else:
+                cursor.execute(
+                    "SELECT id, task_id, task_alias, file_path, file_name, file_size, mod_time, status FROM files"
+                )
+            rows = cursor.fetchall()
+            for r in rows:
+                d = dict(r)
+                t_id = d["task_id"] if d["task_id"] is not None else 0
+                dt = extract_datetime_from_filename(d.get("file_name") or d.get("file_path"), d.get("mod_time"))
+                if dt:
+                    timelines.setdefault(t_id, []).append((dt, d))
+                    if d.get("task_alias") and not task_names.get(t_id):
+                        task_names[t_id] = d["task_alias"]
+        for t_id in timelines:
+            timelines[t_id].sort(key=lambda pair: pair[0])
+
+    import bisect
+
+    event_results: List[Dict[str, Any]] = []
+    unique_files_map: Dict[Any, Dict[str, Any]] = {}
+    skipped_completed = 0
+    unmatched_events = 0
+
+    for ev in events:
+        ev_dt: datetime = ev["datetime"]
+        ev_matched: List[Dict[str, Any]] = []
+
+        for t_id, entries in timelines.items():
+            dts = [p[0] for p in entries]
+            pos = bisect.bisect_left(dts, ev_dt)
+            candidates = []
+            if pos < len(entries):
+                candidates.append(pos)
+            if pos > 0:
+                candidates.append(pos - 1)
+            if not candidates:
+                continue
+
+            pivot_idx = min(candidates, key=lambda idx: abs((entries[idx][0] - ev_dt).total_seconds()))
+            pivot_gap = abs((entries[pivot_idx][0] - ev_dt).total_seconds())
+            if max_gap_sec > 0 and pivot_gap > max_gap_sec:
+                continue
+
+            start_idx = max(0, pivot_idx - n_before)
+            end_idx = min(len(entries), pivot_idx + n_after + 1)
+
+            for idx in range(start_idx, end_idx):
+                f_dt, f_dict = entries[idx]
+                status = f_dict.get("status", "pending")
+                if skip_completed and status == "completed":
+                    skipped_completed += 1
+                    continue
+                delta_sec = int((f_dt - ev_dt).total_seconds())
+                entry = {
+                    "id": f_dict.get("id"),
+                    "task_id": f_dict.get("task_id", t_id),
+                    "task_alias": f_dict.get("task_alias") or task_names.get(t_id, ""),
+                    "file_path": f_dict.get("file_path") or f_dict.get("Path") or "",
+                    "file_name": f_dict.get("file_name") or f_dict.get("Name") or "",
+                    "file_size": f_dict.get("file_size") if f_dict.get("file_size") is not None else f_dict.get("Size", 0),
+                    "mod_time": f_dict.get("mod_time") or f_dict.get("ModTime") or "",
+                    "status": status,
+                    "file_timestamp": f_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                    "delta_seconds": delta_sec,
+                    "is_closest": (idx == pivot_idx),
+                }
+                ev_matched.append(entry)
+                unique_key = entry["id"] if entry["id"] is not None else f"{entry['task_id']}::{entry['file_path']}"
+                if unique_key not in unique_files_map:
+                    unique_files_map[unique_key] = entry
+
+        if not ev_matched:
+            unmatched_events += 1
+
+        event_results.append({
+            "index": ev["index"],
+            "label": ev["label"],
+            "raw": ev["raw"],
+            "timestamp": ev["timestamp"],
+            "matched_count": len(ev_matched),
+            "files": ev_matched,
+        })
+
+    unique_files = list(unique_files_map.values())
+    unique_files.sort(key=lambda x: (x.get("file_timestamp", ""), x.get("task_alias", "")))
+    unique_ids = [f["id"] for f in unique_files if f.get("id") is not None]
+    total_size = sum(int(f.get("file_size") or 0) for f in unique_files)
+
+    return {
+        "events": event_results,
+        "unique_files": unique_files,
+        "unique_file_ids": unique_ids,
+        "unique_count": len(unique_files),
+        "total_size": total_size,
+        "skipped_completed_count": skipped_completed,
+        "unmatched_events_count": unmatched_events,
+    }

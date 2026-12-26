@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DataSync Manager</title>
+    <!-- Google Fonts: Inter & JetBrains Mono (shadcn/ui New York typography) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -11,16 +15,81 @@
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
                     colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
+                        border: 'hsl(var(--border))',
+                        input: 'hsl(var(--input))',
+                        ring: 'hsl(var(--ring))',
+                        background: 'hsl(var(--background))',
+                        foreground: 'hsl(var(--foreground))',
+                        primary: {
+                            DEFAULT: 'hsl(var(--primary))',
+                            foreground: 'hsl(var(--primary-foreground))',
                         },
-                        darkbg: '#0f172a',
-                        darkcard: '#1e293b',
-                        darkborder: '#334155'
+                        secondary: {
+                            DEFAULT: 'hsl(var(--secondary))',
+                            foreground: 'hsl(var(--secondary-foreground))',
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(var(--muted))',
+                            foreground: 'hsl(var(--muted-foreground))',
+                        },
+                        accent: {
+                            DEFAULT: 'hsl(var(--accent))',
+                            foreground: 'hsl(var(--accent-foreground))',
+                        },
+                        destructive: {
+                            DEFAULT: 'hsl(var(--destructive))',
+                            foreground: 'hsl(var(--destructive-foreground))',
+                        },
+                        card: {
+                            DEFAULT: 'hsl(var(--card))',
+                            foreground: 'hsl(var(--card-foreground))',
+                        },
+                        /* Remap legacy slate/indigo utilities into authentic shadcn/ui Zinc Dark */
+                        slate: {
+                            50: '#fafafa',
+                            100: '#f4f4f5',
+                            200: '#e4e4e7',
+                            300: '#d4d4d8',
+                            400: '#a1a1aa',
+                            500: '#71717a',
+                            600: '#52525b',
+                            700: '#3f3f46',
+                            750: '#323236',
+                            800: '#27272a',
+                            900: '#111114',
+                            950: '#09090b',
+                        },
+                        indigo: {
+                            50: '#fafafa',
+                            100: '#f4f4f5',
+                            200: '#e4e4e7',
+                            300: '#d4d4d8',
+                            400: '#fafafa',
+                            500: '#52525b',
+                            600: '#fafafa',
+                            700: '#e4e4e7',
+                            900: '#18181b',
+                            950: '#141417',
+                        },
+                        brand: {
+                            50: '#fafafa',
+                            500: '#e4e4e7',
+                            600: '#fafafa',
+                            700: '#d4d4d8',
+                        },
+                        darkbg: '#09090b',
+                        darkcard: '#0c0c0f',
+                        darkborder: '#27272a'
+                    },
+                    borderRadius: {
+                        lg: '0.5rem',
+                        md: '0.375rem',
+                        sm: '0.25rem',
                     }
                 }
             }
@@ -29,6 +98,241 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        /* shadcn/ui (New York / Zinc Dark) design tokens */
+        :root, .dark {
+            color-scheme: dark;
+            --background: 240 10% 3.9%;
+            --foreground: 0 0% 98%;
+            --card: 240 10% 4.9%;
+            --card-foreground: 0 0% 98%;
+            --popover: 240 10% 4.9%;
+            --popover-foreground: 0 0% 98%;
+            --primary: 0 0% 98%;
+            --primary-foreground: 240 5.9% 10%;
+            --secondary: 240 3.7% 15.9%;
+            --secondary-foreground: 0 0% 98%;
+            --muted: 240 3.7% 15.9%;
+            --muted-foreground: 240 5% 64.9%;
+            --accent: 240 3.7% 15.9%;
+            --accent-foreground: 0 0% 98%;
+            --destructive: 0 62.8% 30.6%;
+            --destructive-foreground: 0 0% 98%;
+            --border: 240 3.7% 15.9%;
+            --input: 240 3.7% 15.9%;
+            --ring: 240 4.9% 83.9%;
+            --radius: 0.5rem;
+        }
+
+        html, body {
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+            letter-spacing: -0.011em;
+        }
+
+        /* Crisp shadcn/ui component primitives */
+        .ui-card {
+            background-color: hsl(var(--card));
+            color: hsl(var(--card-foreground));
+            border: 1px solid hsl(var(--border));
+            border-radius: 0.625rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        .ui-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            white-space: nowrap;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1;
+            padding: 0.5rem 0.75rem;
+            transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+            cursor: pointer;
+        }
+        .ui-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 1px hsl(var(--ring));
+        }
+        .ui-btn.hidden {
+            display: none !important;
+        }
+        .ui-btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .ui-btn-primary {
+            background-color: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+            border: 1px solid hsl(var(--primary));
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+        }
+        .ui-btn-primary:hover {
+            background-color: hsl(0 0% 90%);
+        }
+        .ui-btn-secondary {
+            background-color: hsl(var(--secondary));
+            color: hsl(var(--secondary-foreground));
+            border: 1px solid hsl(var(--border));
+        }
+        .ui-btn-secondary:hover {
+            background-color: hsl(240 4% 20%);
+        }
+        .ui-btn-outline {
+            background-color: transparent;
+            color: hsl(var(--foreground));
+            border: 1px solid hsl(var(--border));
+        }
+        .ui-btn-outline:hover {
+            background-color: hsl(var(--accent));
+            color: hsl(var(--accent-foreground));
+        }
+        .ui-btn-ghost {
+            background-color: transparent;
+            color: hsl(var(--muted-foreground));
+            border: 1px solid transparent;
+        }
+        .ui-btn-ghost:hover {
+            background-color: hsl(var(--accent));
+            color: hsl(var(--foreground));
+        }
+        .ui-btn-destructive {
+            background-color: hsl(var(--destructive));
+            color: hsl(var(--destructive-foreground));
+            border: 1px solid hsl(0 63% 40%);
+        }
+        .ui-btn-destructive:hover {
+            background-color: hsl(0 63% 36%);
+        }
+
+        .ui-input, .ui-select {
+            height: 2.125rem;
+            width: 100%;
+            border-radius: 0.375rem;
+            border: 1px solid hsl(var(--input));
+            background-color: transparent;
+            padding: 0.375rem 0.625rem;
+            font-size: 0.75rem;
+            color: hsl(var(--foreground));
+            transition: border-color 140ms ease, box-shadow 140ms ease;
+        }
+        .ui-select option {
+            background-color: #0c0c0f;
+            color: #fafafa;
+        }
+        .ui-input::placeholder {
+            color: hsl(var(--muted-foreground));
+        }
+        .ui-input:focus, .ui-select:focus {
+            outline: none;
+            border-color: hsl(var(--ring));
+            box-shadow: 0 0 0 1px hsl(var(--ring));
+        }
+
+        .ui-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            border-radius: 0.375rem;
+            border: 1px solid hsl(var(--border));
+            padding: 0.125rem 0.5rem;
+            font-size: 0.625rem;
+            font-weight: 600;
+            line-height: 1.25rem;
+            letter-spacing: 0.01em;
+        }
+
+        .ui-tabs-list {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem;
+            border-radius: 0.5rem;
+            background-color: hsl(240 4% 11%);
+            border: 1px solid hsl(var(--border));
+            padding: 0.25rem;
+        }
+        .ui-tabs-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            white-space: nowrap;
+            border-radius: 0.375rem;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: hsl(var(--muted-foreground));
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+            border: 1px solid transparent;
+        }
+        .ui-tabs-trigger:hover {
+            color: hsl(var(--foreground));
+        }
+        .ui-tabs-trigger[data-state="active"] {
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+            border-color: hsl(var(--border));
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .ui-dropzone {
+            border: 1px dashed hsl(240 4% 26%);
+            border-radius: 0.5rem;
+            background-color: hsl(240 10% 4%);
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .ui-dropzone:hover, .ui-dropzone.is-dragover {
+            border-color: hsl(var(--ring));
+            background-color: hsl(240 4% 9%);
+        }
+
+        /* High-contrast shadcn primary buttons wherever legacy bg-indigo-600 was used */
+        button.bg-indigo-600,
+        a.bg-indigo-600 {
+            background-color: #fafafa !important;
+            color: #18181b !important;
+            border: 1px solid #fafafa !important;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3) !important;
+        }
+        button.bg-indigo-600:hover,
+        a.bg-indigo-600:hover {
+            background-color: #e4e4e7 !important;
+        }
+        button.bg-indigo-600 svg,
+        button.bg-indigo-600 i {
+            color: #18181b !important;
+        }
+
+        /* Normalize shadows, gradients, and corners to crisp shadcn New York style */
+        .bg-slate-900\/60, .bg-slate-900\/70 {
+            background-color: #0c0c0f !important;
+        }
+        .bg-slate-900\/80 {
+            background-color: rgba(9, 9, 11, 0.85) !important;
+        }
+        .rounded-2xl {
+            border-radius: 0.625rem !important;
+        }
+        .shadow-indigo-900\/30, .shadow-indigo-500\/25, .shadow-indigo-600\/30 {
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.35) !important;
+        }
+
+        /* Refined native inputs inside dark shadcn theme */
+        input, select, textarea {
+            color-scheme: dark;
+        }
+        input[type="checkbox"] {
+            accent-color: #fafafa;
+        }
+        select option {
+            background-color: #0c0c0f;
+            color: #fafafa;
+        }
+
         @keyframes pulse-fast {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(1.1); }
@@ -36,94 +340,72 @@
         .pulse-dot {
             animation: pulse-fast 1.5s infinite;
         }
-        /* Sleek responsive custom scrollbar */
+        /* Minimal Zinc scrollbar */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.6);
-            border-radius: 8px;
+            background: transparent;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(99, 102, 241, 0.35);
-            border-radius: 8px;
+            background: #27272a;
+            border-radius: 9999px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: rgba(99, 102, 241, 0.7);
+            background: #3f3f46;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body class="bg-background text-foreground min-h-screen font-sans flex flex-col antialiased selection:bg-zinc-200 selection:text-zinc-900">
 
     <!-- Top Navigation Header -->
-    <header class="bg-slate-900/80 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <header class="bg-background/85 backdrop-blur-md border-b border-border sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
             
             <!-- Logo & Title -->
             <div class="flex items-center space-x-3">
-                <div class="p-2 bg-gradient-to-tr from-indigo-600 to-violet-500 rounded-xl shadow-lg shadow-indigo-500/25">
-                    <i data-lucide="arrow-left-right" class="w-6 h-6 text-white"></i>
+                <div class="h-9 w-9 flex items-center justify-center bg-zinc-50 text-zinc-950 rounded-md border border-zinc-200 shadow-sm">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                    <h1 class="text-sm font-semibold tracking-tight text-zinc-50 flex items-center gap-2">
                         DataSync Manager
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium">SFTP ➔ S3 / FTP</span>
+                        <span id="ws-badge" class="inline-flex items-center justify-center" title="WebSocket conectado en vivo">
+                            <span id="ws-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        </span>
                     </h1>
                     <div class="flex items-center gap-2 mt-0.5">
-                        <button type="button" onclick="openNetworkModal()" title="Ver todas las direcciones IP y enlaces disponibles para acceder desde otros equipos" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/70 border border-indigo-500/30 text-[11px] text-indigo-300 font-mono cursor-pointer transition shadow-sm">
-                            <i data-lucide="network" class="w-3.5 h-3.5 text-indigo-400"></i>
-                            <span class="font-sans font-medium text-slate-300">IPs de Red:</span>
-                            <span id="primary-ip-badge" class="font-bold text-white">detectando...</span>
-                            <i data-lucide="chevron-down" class="w-3 h-3 text-indigo-400"></i>
+                        <button type="button" onclick="openNetworkModal()" title="Ver todas las direcciones IP y enlaces disponibles para acceder desde otros equipos" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-400 font-mono cursor-pointer transition">
+                            <i data-lucide="network" class="w-3 h-3 text-zinc-400"></i>
+                            <span class="font-sans text-zinc-400">IPs:</span>
+                            <span id="primary-ip-badge" class="font-medium text-zinc-100">detectando...</span>
+                            <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
             <!-- Global Status & Quick Controls -->
-            <div class="flex items-center flex-wrap gap-2.5">
-                <!-- WebSocket Live Connection Badge -->
-                <div id="ws-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-xs font-semibold text-emerald-400 shadow-sm" title="Canal WebSocket en tiempo real activo (cero peticiones HTTP constantes)">
-                    <span id="ws-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="ws-text">En Vivo</span>
-                </div>
-
+            <div class="flex items-center flex-wrap gap-2">
                 <!-- State Badge -->
-                <div id="state-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold">
-                    <span id="state-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                <div id="state-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-zinc-900 border border-border text-xs font-medium">
+                    <span id="state-indicator" class="w-2 h-2 rounded-full bg-zinc-500"></span>
                     <span id="state-text">CARGANDO...</span>
                 </div>
 
-                <!-- Botón: Escanear todas las tareas (solo escanear archivos) -->
-                <button id="btn-scan" onclick="scanAllTasksOnly()" title="Escanear y descubrir archivos en todas las tareas sin iniciar la sincronización" class="flex flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-900/30 transition whitespace-nowrap">
-                    <i data-lucide="scan-line" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Escanear</span>
+                <!-- Control Buttons (icon-only) -->
+                <button id="btn-start" onclick="controlTask('start')" title="Iniciar todas las tareas" aria-label="Iniciar todas las tareas" class="hidden ui-btn ui-btn-primary h-8 w-8 p-0">
+                    <i data-lucide="play" class="w-4 h-4 fill-current shrink-0"></i>
                 </button>
-
-                <!-- Control Buttons (formato e icono horizontal) -->
-                <button id="btn-start" onclick="controlTask('start')" class="hidden flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md shadow-emerald-900/30 transition whitespace-nowrap">
-                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i>
-                    <span>Iniciar</span>
+                <button id="btn-pause" onclick="controlTask('pause')" title="Pausar todas las tareas" aria-label="Pausar" class="hidden ui-btn ui-btn-secondary h-8 w-8 p-0 text-amber-400">
+                    <i data-lucide="pause" class="w-4 h-4 fill-current shrink-0"></i>
                 </button>
-                <button id="btn-pause" onclick="controlTask('pause')" class="hidden flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow-md shadow-amber-900/30 transition whitespace-nowrap">
-                    <i data-lucide="pause" class="w-3.5 h-3.5 fill-current shrink-0"></i>
-                    <span>Pausar</span>
+                <button id="btn-resume" onclick="controlTask('resume')" title="Reanudar todas las tareas" aria-label="Reanudar" class="hidden ui-btn ui-btn-primary h-8 w-8 p-0">
+                    <i data-lucide="play" class="w-4 h-4 fill-current shrink-0"></i>
                 </button>
-                <button id="btn-resume" onclick="controlTask('resume')" class="hidden flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-900/30 transition whitespace-nowrap">
-                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i>
-                    <span>Reanudar</span>
-                </button>
-                <button id="btn-stop" onclick="controlTask('stop')" class="hidden flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md shadow-rose-900/30 transition whitespace-nowrap">
+                <button id="btn-stop" onclick="controlTask('stop')" title="Detener todas las tareas" aria-label="Detener" class="hidden ui-btn ui-btn-destructive h-8 w-8 p-0">
                     <i data-lucide="square" class="w-3.5 h-3.5 fill-current shrink-0"></i>
-                    <span>Detener</span>
-                </button>
-
-                <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
-
-                <button onclick="controlTask('sync_now')" title="Forzar sincronización inmediata sin esperar el intervalo" class="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition whitespace-nowrap">
-                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-                    <span>Sincronizar Ahora</span>
                 </button>
             </div>
         </div>
@@ -212,19 +494,25 @@
             </div>
         </div>
 
-        <!-- Navigation Tabs -->
-        <div class="border-b border-slate-800 flex space-x-6">
-            <button onclick="switchTab('files')" id="tab-btn-files" class="tab-btn pb-3 text-sm font-semibold text-indigo-400 border-b-2 border-indigo-500 flex items-center gap-2">
-                <i data-lucide="table" class="w-4 h-4"></i> Mapeo y Archivos
+        <!-- Navigation Tabs (shadcn/ui segmented TabsList) -->
+        <div role="tablist" class="ui-tabs-list">
+            <button role="tab" data-state="active" onclick="switchTab('files')" id="tab-btn-files" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i> Mapeo y Archivos
             </button>
-            <button onclick="switchTab('tasks')" id="tab-btn-tasks" class="tab-btn pb-3 text-sm font-medium text-slate-400 hover:text-slate-200 border-b-2 border-transparent flex items-center gap-2">
-                <i data-lucide="layers" class="w-4 h-4"></i> Tareas de Sincronización
+            <button role="tab" data-state="inactive" onclick="switchTab('connections')" id="tab-btn-connections" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="plug" class="w-3.5 h-3.5"></i> Orígenes y Destinos
             </button>
-            <button onclick="switchTab('contingency')" id="tab-btn-contingency" class="tab-btn pb-3 text-sm font-medium text-slate-400 hover:text-slate-200 border-b-2 border-transparent flex items-center gap-2">
-                <i data-lucide="shield-check" class="w-4 h-4"></i> Contingencia & Reinicios
+            <button role="tab" data-state="inactive" onclick="switchTab('tasks')" id="tab-btn-tasks" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Tareas
             </button>
-            <button onclick="switchTab('logs')" id="tab-btn-logs" class="tab-btn pb-3 text-sm font-medium text-slate-400 hover:text-slate-200 border-b-2 border-transparent flex items-center gap-2">
-                <i data-lucide="file-text" class="w-4 h-4"></i> Registros e Historial
+            <button role="tab" data-state="inactive" onclick="switchTab('events')" id="tab-btn-events" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i> Sismos
+            </button>
+            <button role="tab" data-state="inactive" onclick="switchTab('contingency')" id="tab-btn-contingency" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Contingencia & Reinicios
+            </button>
+            <button role="tab" data-state="inactive" onclick="switchTab('logs')" id="tab-btn-logs" class="tab-btn ui-tabs-trigger">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Registros e Historial
             </button>
         </div>
 
@@ -259,8 +547,8 @@
                     <button onclick="retryAllErrors()" class="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reintentar todos los errores
                     </button>
-                    <button onclick="loadFiles(currentPage)" title="Refrescar lista" class="p-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg text-xs transition">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <button id="btn-files-refresh-sync" onclick="scanAllTasksOnly()" title="Sincronizar / escanear archivos de todas las tareas sin iniciarlas" aria-label="Sincronizar archivos sin iniciar tareas" class="ui-btn ui-btn-outline h-8 w-8 p-0">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
             </div>
@@ -321,34 +609,222 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 2: MULTI-TASK SYNCHRONIZATION ==================== -->
-        <section id="tab-content-tasks" class="hidden space-y-6">
-            
-            <!-- Top Controls & Action Banner -->
-            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-center space-x-3.5">
-                    <div class="p-3 bg-gradient-to-tr from-indigo-600/20 to-violet-500/20 text-indigo-400 rounded-xl border border-indigo-500/30">
-                        <i data-lucide="layers" class="w-6 h-6"></i>
+        <!-- ==================== TAB 2A: GENERAL CONNECTIONS (SOURCES & DESTINATIONS) ==================== -->
+        <section id="tab-content-connections" class="hidden space-y-5">
+            <div class="ui-card px-5 py-4 flex items-center gap-3">
+                <div class="h-9 w-9 flex items-center justify-center rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100">
+                    <i data-lucide="plug" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-50 tracking-tight">Orígenes y Destinos</h2>
+                    <p class="text-xs text-zinc-400">Configura los servidores reutilizables para tus tareas.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                <!-- Source Card (Exact equal size & height with Destination Card) -->
+                <div class="ui-card p-4 sm:p-5 flex flex-col h-full min-h-[220px]">
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                            <span class="text-xs font-semibold text-zinc-100">Orígenes</span>
+                            <span id="profiles-source-count" class="ui-badge bg-zinc-900 text-zinc-400 border-zinc-800 font-mono">0</span>
+                        </div>
+                        <button onclick="openProfileModal('source')" title="Agregar origen SFTP" aria-label="Agregar origen" class="ui-btn ui-btn-outline h-7 w-7 p-0">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
-                    <div>
-                        <h2 class="text-base font-bold text-white">Tareas Asíncronas de Sincronización</h2>
-                        <p class="text-xs text-slate-400">Flujos de trabajo independientes para carpetas del NAS (ej. Strain, FBE) hacia S3 o FTP</p>
+                    <div id="profiles-source-list" class="flex-1 flex flex-col gap-2">
+                        <div class="flex-1 min-h-[78px] p-3 rounded-md bg-zinc-950 border border-dashed border-zinc-800 text-[11px] text-zinc-500 flex items-center justify-center text-center">Cargando orígenes...</div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
-                    <button onclick="openCreateTaskModal()" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-900/30 transition">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Crear Tarea
+                <!-- Destination Card (Exact equal size & height with Source Card) -->
+                <div class="ui-card p-4 sm:p-5 flex flex-col h-full min-h-[220px]">
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-sky-400"></span>
+                            <span class="text-xs font-semibold text-zinc-100">Destinos</span>
+                            <span id="profiles-dest-count" class="ui-badge bg-zinc-900 text-zinc-400 border-zinc-800 font-mono">0</span>
+                        </div>
+                        <button onclick="openProfileModal('destination')" title="Agregar destino S3 / FTP" aria-label="Agregar destino" class="ui-btn ui-btn-outline h-7 w-7 p-0">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div id="profiles-dest-list" class="flex-1 flex flex-col gap-2">
+                        <div class="flex-1 min-h-[78px] p-3 rounded-md bg-zinc-950 border border-dashed border-zinc-800 text-[11px] text-zinc-500 flex items-center justify-center text-center">Cargando destinos...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2B: MULTI-TASK SYNCHRONIZATION (TABLE VIEW) ==================== -->
+        <section id="tab-content-tasks" class="hidden space-y-5">
+            
+            <!-- Top Controls & Action Banner -->
+            <div class="ui-card p-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="h-10 w-10 flex items-center justify-center rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-zinc-50 tracking-tight">Tareas de Sincronización</h2>
+                        <p class="text-xs text-zinc-400">Administra cada flujo de trabajo desde la tabla usando tus conexiones.</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchTab('connections')" class="ui-btn ui-btn-outline">
+                        <i data-lucide="plug" class="w-3.5 h-3.5"></i> Orígenes y Destinos
+                    </button>
+                    <button onclick="openCreateTaskModal()" class="ui-btn ui-btn-primary">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Crear Tarea
                     </button>
                 </div>
             </div>
 
-            <!-- Tasks Container (Cards Grid) -->
-            <div id="tasks-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <!-- Dynamically loaded via loadTasks() -->
-                <div class="col-span-full py-12 text-center text-slate-500 font-mono text-xs">
-                    <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-400"></i>
+            <!-- Tasks Table Container -->
+            <div id="tasks-container" class="ui-card overflow-hidden">
+                <div class="py-12 text-center text-zinc-500 font-mono text-xs">
+                    <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-zinc-400"></i>
                     Cargando tareas activas...
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2.5: EARTHQUAKE / EVENT LIST (CSV + INTERACTIVE LIST) ==================== -->
+        <section id="tab-content-events" class="hidden space-y-5">
+            <div class="ui-card p-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="h-10 w-10 flex items-center justify-center rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100">
+                        <i data-lucide="activity" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-zinc-50 tracking-tight">Sismos</h2>
+                        <p class="text-xs text-zinc-400">Carga un CSV o agrega sismos para buscar y subir los archivos cercanos.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="downloadEventsCsvTemplate()" title="Descargar plantilla CSV" aria-label="Descargar plantilla CSV" class="ui-btn ui-btn-outline h-8 w-8 p-0">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- Event Builder & CSV Upload Card -->
+                <div class="lg:col-span-5 ui-card p-5 space-y-4 flex flex-col">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-medium text-zinc-300">Tarea / Canal</label>
+                            <select id="events-task-select" class="ui-select">
+                                <option value="">Todas las tareas</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-medium text-zinc-300">Dónde buscar archivos</label>
+                            <select id="events-search-mode" class="ui-select">
+                                <option value="db">Base de datos local (instantáneo)</option>
+                                <option value="nas">Escanear NAS en vivo (SFTP)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="rounded-md border border-border bg-zinc-950/60 p-3 space-y-2.5">
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div class="space-y-1">
+                                <label class="block text-[11px] text-zinc-400">Antes</label>
+                                <input type="number" id="events-files-before" value="2" min="0" max="500" oninput="updateEventsFormulaLabel()" class="ui-input font-mono">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-[11px] text-zinc-400">Después</label>
+                                <input type="number" id="events-files-after" value="2" min="0" max="500" oninput="updateEventsFormulaLabel()" class="ui-input font-mono">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-[11px] text-zinc-400" title="Distancia máxima permitida entre el sismo y el archivo más cercano. 0 = sin límite.">Tolerancia (min)</label>
+                                <input type="number" id="events-max-gap" value="60" min="0" class="ui-input font-mono">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span id="events-formula-label" class="text-zinc-300 font-mono">Total: <b>5</b> archivo(s) por sismo (2 antes + 1 + 2 después)</span>
+                            <label class="flex items-center gap-1.5 text-zinc-300 cursor-pointer">
+                                <input type="checkbox" id="events-skip-completed" class="rounded bg-zinc-900 border-zinc-700">
+                                <span>Omitir ya enviados</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- CSV Dropzone -->
+                    <div id="events-csv-dropzone" class="ui-dropzone p-3.5 text-center cursor-pointer"
+                         onclick="document.getElementById('events-csv-file').click()"
+                         ondragover="event.preventDefault(); this.classList.add('is-dragover');"
+                         ondragleave="this.classList.remove('is-dragover');"
+                         ondrop="handleEventsCsvDrop(event)">
+                        <input type="file" id="events-csv-file" accept=".csv,.txt" class="hidden" onchange="loadEventsFromFile(this)">
+                        <div class="flex flex-col items-center gap-1">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-zinc-400"></i>
+                            <div class="text-xs font-medium text-zinc-200">Arrastra tu archivo CSV aquí o <span class="underline underline-offset-2 text-zinc-50">haz clic para elegir</span></div>
+                            <div class="text-[10px] text-zinc-500 font-mono">Columnas: fecha_hora,etiqueta &nbsp;ó&nbsp; fecha,hora,etiqueta</div>
+                        </div>
+                    </div>
+
+                    <!-- Add Single Earthquake Row -->
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-medium text-zinc-300">Agregar sismo manualmente</label>
+                        <div class="flex items-center gap-2">
+                            <input type="datetime-local" id="events-add-datetime" step="1" class="ui-input font-mono flex-1 min-w-0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addEventToList();}">
+                            <input type="text" id="events-add-label" placeholder="Etiqueta (ej. M4.5)" class="ui-input w-36 shrink-0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addEventToList();}">
+                            <button type="button" onclick="addEventToList()" title="Agregar sismo a la lista" aria-label="Agregar sismo" class="ui-btn ui-btn-secondary h-[2.125rem] w-[2.125rem] p-0 shrink-0">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Added Events List -->
+                    <div class="flex-1 flex flex-col min-h-[160px] max-h-[260px] rounded-md border border-border bg-zinc-950/60 overflow-hidden">
+                        <div class="px-3 py-2 border-b border-border bg-zinc-900/60 flex items-center justify-between text-[11px]">
+                            <div class="flex items-center gap-2">
+                                <span class="font-medium text-zinc-200">Eventos en cola</span>
+                                <span id="events-list-count" class="ui-badge bg-zinc-900 text-zinc-400 border-zinc-800 font-mono">0</span>
+                            </div>
+                            <button type="button" onclick="clearEventsList()" title="Limpiar todos los eventos" aria-label="Limpiar todo" class="ui-btn ui-btn-ghost p-1 hover:text-rose-400">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div id="events-list-items" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-zinc-800/70">
+                            <div class="py-8 px-3 text-center text-[11px] text-zinc-500">Agrega fechas arriba o importa un archivo CSV.</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" id="btn-events-match" onclick="matchEvents(false)" title="Buscar y previsualizar archivos" aria-label="Buscar y previsualizar" class="ui-btn ui-btn-outline h-9 w-9 p-0">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" id="btn-events-match-upload" onclick="matchEvents(true)" title="Buscar y subir automáticamente" aria-label="Buscar y subir automáticamente" class="ui-btn ui-btn-primary h-9 w-9 p-0">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Event Results Panel -->
+                <div class="lg:col-span-7 ui-card p-5 flex flex-col min-h-[420px] max-h-[760px]">
+                    <div id="events-summary-bar" class="hidden pb-3 mb-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div id="events-summary-title" class="text-xs font-semibold text-zinc-50">0 archivo(s) encontrados</div>
+                            <div id="events-summary-sub" class="text-[11px] text-zinc-400 font-mono"></div>
+                        </div>
+                        <button type="button" id="btn-events-upload-matched" onclick="uploadMatchedEvents()" disabled title="Subir archivos encontrados" aria-label="Subir archivos encontrados" class="ui-btn ui-btn-primary h-8 w-8 p-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div id="events-results-container" class="flex-1 overflow-y-auto custom-scrollbar space-y-3">
+                        <div class="h-full flex flex-col items-center justify-center text-center py-12 text-zinc-500 space-y-2">
+                            <div class="h-11 w-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                                <i data-lucide="radar" class="w-5 h-5 text-zinc-400"></i>
+                            </div>
+                            <div class="text-xs font-semibold text-zinc-300">Sin resultados aún</div>
+                            <p class="text-[11px] max-w-sm text-zinc-500">Agrega eventos a la lista o carga tu archivo CSV, luego pulsa <strong class="text-zinc-200">Buscar y Previsualizar</strong> o <strong class="text-zinc-200">Buscar y Subir Ya</strong>.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -582,9 +1058,9 @@
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-semibold text-slate-300 mb-1">
-                                Nombre Descriptivo <span class="text-rose-400">*</span>
+                                Nombre Descriptivo <span class="text-[10px] font-normal text-zinc-500">(Opcional)</span>
                             </label>
-                            <input type="text" id="task-name" required placeholder="Ej: Sensores Strain - NAS a S3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="task-name" placeholder="Opcional (si se deja vacío usa el Alias)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
 
@@ -604,38 +1080,54 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                            <div class="sm:col-span-3">
-                                <label class="block text-[11px] text-slate-400 mb-1">Host / IP del NAS</label>
-                                <input type="text" id="task-source-host" required placeholder="192.168.1.100 o nas.local" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-emerald-300 mb-1">Conexión General de Origen</label>
+                                <select id="task-source-profile-id" onchange="onTaskSourceProfileChange()" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="">Configuración manual (personalizada)</option>
+                                </select>
                             </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
-                                <input type="number" id="task-source-port" value="22" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                            </div>
+                            <button type="button" onclick="openProfileModal('source', null, true)" class="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-medium transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo Origen General
+                            </button>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1">Usuario SFTP</label>
-                                <input type="text" id="task-source-user" required placeholder="admin / usuario" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1">Contraseña SFTP</label>
-                                <input type="password" id="task-source-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                            </div>
-                        </div>
+                        <div id="task-source-profile-summary" class="hidden p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-[11px] text-emerald-200 font-mono"></div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] text-slate-400 mb-1">Ruta de Carpeta en NAS</label>
-                                <input type="text" id="task-source-path" placeholder="datos/strain o datos/fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                <span class="text-[10px] text-slate-500">Relativa al usuario SFTP o absoluta comenzando con /</span>
+                        <div id="task-source-manual-fields" class="space-y-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Host / IP del NAS</label>
+                                    <input type="text" id="task-source-host" required placeholder="192.168.1.100 o nas.local" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
+                                    <input type="number" id="task-source-port" value="22" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
                             </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Usuario SFTP</label>
+                                    <input type="text" id="task-source-user" required placeholder="admin / usuario" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Contraseña SFTP</label>
+                                    <input type="password" id="task-source-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
+                            </div>
+
                             <div>
                                 <label class="block text-[11px] text-slate-400 mb-1">Ruta Clave Privada SSH (Opcional)</label>
                                 <input type="text" id="task-source-key-file" placeholder="/Users/usuario/.ssh/id_rsa" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                             </div>
+                        </div>
+
+                        <div>
+                            <label id="task-source-path-label" class="block text-[11px] text-slate-400 mb-1">Ruta de Carpeta en NAS</label>
+                            <input type="text" id="task-source-path" oninput="updateTaskPathPreviews()" placeholder="NAS-A/ETESAL_Acajutla/FBE o solo FBE si usas perfil" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                            <div id="task-source-full-preview" class="text-[10px] text-emerald-400 font-mono mt-1 hidden"></div>
+                            <span class="text-[10px] text-slate-500">Si usas un origen general, escribe solo la subcarpeta (ej. <code>FBE</code> o <code>StrainRate</code>).</span>
                         </div>
                     </div>
 
@@ -652,86 +1144,107 @@
                                 <button type="button" onclick="pingCurrentModalTask('destination')" class="flex items-center gap-1.5 px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-medium transition">
                                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Ping Destino
                                 </button>
-                                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
+                                <div id="task-dest-type-toggle" class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
                                     <button type="button" id="task-btn-dest-s3" onclick="setTaskDestType('s3')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition">Amazon S3 / MinIO</button>
                                     <button type="button" id="task-btn-dest-ftp" onclick="setTaskDestType('ftp')" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">Servidor FTP</button>
                                 </div>
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-sky-300 mb-1">Conexión General de Destino</label>
+                                <select id="task-dest-profile-id" onchange="onTaskDestProfileChange()" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="">Configuración manual (personalizada)</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="openProfileModal('destination', null, true)" class="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-medium transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo Destino General
+                            </button>
+                        </div>
+
+                        <div id="task-dest-profile-summary" class="hidden p-2.5 rounded-lg bg-sky-950/30 border border-sky-500/30 text-[11px] text-sky-200 font-mono"></div>
+
                         <!-- Destination S3 Fields -->
                         <div id="task-dest-s3-section" class="space-y-2.5">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Proveedor S3</label>
-                                    <select id="task-s3-provider" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                                        <option value="Other">Otro compatible con S3 (RustFS, MinIO, etc.)</option>
-                                        <option value="AWS">Amazon Web Services (AWS S3)</option>
-                                        <option value="Minio">MinIO Object Storage</option>
-                                        <option value="Wasabi">Wasabi Cloud Storage</option>
-                                        <option value="Cloudflare">Cloudflare R2</option>
-                                        <option value="Ceph">Ceph Storage</option>
-                                    </select>
+                            <div id="task-dest-s3-creds" class="space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Proveedor S3</label>
+                                        <select id="task-s3-provider" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                            <option value="Other">Otro compatible con S3 (RustFS, MinIO, etc.)</option>
+                                            <option value="AWS">Amazon Web Services (AWS S3)</option>
+                                            <option value="Minio">MinIO Object Storage</option>
+                                            <option value="Wasabi">Wasabi Cloud Storage</option>
+                                            <option value="Cloudflare">Cloudflare R2</option>
+                                            <option value="Ceph">Ceph Storage</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Endpoint (MinIO / RustFS / R2)</label>
+                                        <input type="text" id="task-s3-endpoint" placeholder="https://s3.ejemplo.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Nombre del Bucket</label>
-                                    <input type="text" id="task-s3-bucket" placeholder="mi-bucket-almacenamiento" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Access Key ID</label>
+                                        <input type="text" id="task-s3-access-key" placeholder="AKIAIOSFODNN7EXAMPLE" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Secret Access Key</label>
+                                        <input type="password" id="task-s3-secret-key" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Región</label>
+                                        <input type="text" id="task-s3-region" value="us-east-1" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Access Key ID</label>
-                                    <input type="text" id="task-s3-access-key" placeholder="AKIAIOSFODNN7EXAMPLE" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Bucket Específico de esta Tarea</label>
+                                    <input type="text" id="task-s3-bucket" oninput="updateTaskPathPreviews()" placeholder="acajutla-fbe o acajutla-strainrate" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Secret Access Key</label>
-                                    <input type="password" id="task-s3-secret-key" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino / Prefijo (Opcional)</label>
+                                    <input type="text" id="task-s3-path" oninput="updateTaskPathPreviews()" placeholder="respaldos/strain" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
                                 </div>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Región</label>
-                                    <input type="text" id="task-s3-region" value="us-east-1" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Endpoint (MinIO / R2)</label>
-                                    <input type="text" id="task-s3-endpoint" placeholder="https://s3.ejemplo.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino (Prefijo)</label>
-                                    <input type="text" id="task-s3-path" placeholder="respaldos/strain" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                            </div>
+                            <div id="task-s3-full-preview" class="text-[10px] text-sky-400 font-mono hidden"></div>
                         </div>
 
                         <!-- Destination FTP Fields -->
                         <div id="task-dest-ftp-section" class="space-y-2.5 hidden">
-                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                                <div class="sm:col-span-3">
-                                    <label class="block text-[11px] text-slate-400 mb-1">Servidor FTP (Host/IP)</label>
-                                    <input type="text" id="task-ftp-host" placeholder="ftp.midominio.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                            <div id="task-dest-ftp-creds" class="space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                    <div class="sm:col-span-3">
+                                        <label class="block text-[11px] text-slate-400 mb-1">Servidor FTP (Host/IP)</label>
+                                        <input type="text" id="task-ftp-host" placeholder="ftp.midominio.com" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
+                                        <input type="number" id="task-ftp-port" value="21" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
-                                    <input type="number" id="task-ftp-port" value="21" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Usuario FTP</label>
+                                        <input type="text" id="task-ftp-user" placeholder="ftpuser" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Contraseña FTP</label>
+                                        <input type="password" id="task-ftp-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Usuario FTP</label>
-                                    <input type="text" id="task-ftp-user" placeholder="ftpuser" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Contraseña FTP</label>
-                                    <input type="password" id="task-ftp-pass" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino</label>
-                                    <input type="text" id="task-ftp-path" placeholder="/datos/fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Carpeta Destino en FTP</label>
+                                <input type="text" id="task-ftp-path" oninput="updateTaskPathPreviews()" placeholder="acajutla-fbe" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                <div id="task-ftp-full-preview" class="text-[10px] text-sky-400 font-mono mt-1 hidden"></div>
                             </div>
                         </div>
                     </div>
@@ -844,6 +1357,132 @@
         </div>
     </div>
 
+    <!-- General Connection Profile Modal (Reusable Source / Destination) -->
+    <div id="profile-modal" class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div id="profile-modal-icon-box" class="p-2 bg-emerald-500/10 rounded-lg">
+                        <i data-lucide="plug" class="w-5 h-5 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 id="profile-modal-title" class="text-sm sm:text-base font-bold text-white">Nueva Conexión General</h3>
+                        <p id="profile-modal-subtitle" class="text-[11px] text-slate-400">Reutiliza estas credenciales en múltiples tareas</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="profile-form" onsubmit="submitProfileForm(event)" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <input type="hidden" id="profile-id" value="">
+                <input type="hidden" id="profile-role" value="source">
+                <input type="hidden" id="profile-conn-type" value="sftp">
+
+                <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 custom-scrollbar">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Perfil <span class="text-rose-400">*</span></label>
+                        <input type="text" id="profile-name" required placeholder="Ej: NAS Acajutla o Servidor S3 Principal" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div id="profile-dest-type-row" class="hidden">
+                        <label class="block text-[11px] text-slate-400 mb-1">Tipo de Servidor Destino</label>
+                        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800 w-fit">
+                            <button type="button" id="profile-btn-type-s3" onclick="setProfileConnType('s3')" class="px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition">Amazon S3 / RustFS / MinIO</button>
+                            <button type="button" id="profile-btn-type-ftp" onclick="setProfileConnType('ftp')" class="px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">Servidor FTP</button>
+                        </div>
+                    </div>
+
+                    <!-- Host/User/Pass fields (SFTP & FTP) -->
+                    <div id="profile-host-fields" class="space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] text-slate-400 mb-1">Host / IP</label>
+                                <input type="text" id="profile-host" placeholder="192.168.0.11" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Puerto</label>
+                                <input type="number" id="profile-port" value="22" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Usuario</label>
+                                <input type="text" id="profile-username" placeholder="usuario" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Contraseña</label>
+                                <input type="password" id="profile-password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div id="profile-key-row">
+                            <label class="block text-[11px] text-slate-400 mb-1">Clave Privada SSH (Opcional)</label>
+                            <input type="text" id="profile-key-file" placeholder="/Users/usuario/.ssh/id_rsa" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- S3 fields -->
+                    <div id="profile-s3-fields" class="space-y-2.5 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Proveedor S3</label>
+                                <select id="profile-s3-provider" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="Other">Otro compatible con S3 (RustFS, MinIO, etc.)</option>
+                                    <option value="AWS">Amazon Web Services (AWS S3)</option>
+                                    <option value="Minio">MinIO Object Storage</option>
+                                    <option value="Wasabi">Wasabi Cloud Storage</option>
+                                    <option value="Cloudflare">Cloudflare R2</option>
+                                    <option value="Ceph">Ceph Storage</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Región</label>
+                                <input type="text" id="profile-s3-region" value="us-east-1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Endpoint (MinIO / RustFS / R2)</label>
+                            <input type="text" id="profile-s3-endpoint" placeholder="http://s3-rustfs.ejemplo.com" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Access Key ID</label>
+                                <input type="text" id="profile-s3-access-key" placeholder="AKIA..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Secret Access Key</label>
+                                <input type="password" id="profile-s3-secret-key" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Bucket por defecto (Opcional)</label>
+                            <input type="text" id="profile-s3-bucket" placeholder="Se puede sobrescribir en cada tarea" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label id="profile-base-path-label" class="block text-[11px] text-slate-400 mb-1">Ruta Base (Opcional)</label>
+                        <input type="text" id="profile-base-path" placeholder="Ej: NAS-A/ETESAL_Acajutla" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+                        <p id="profile-base-path-hint" class="text-[10px] text-slate-500 mt-1">Las tareas añadirán su subcarpeta (ej. FBE → NAS-A/ETESAL_Acajutla/FBE).</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-800 bg-slate-900/95 shrink-0">
+                    <button type="button" onclick="testProfileModalConnection()" class="flex items-center gap-1.5 px-3 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-medium transition">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Probar Conexión
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Cancelar</button>
+                        <button type="submit" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md transition">
+                            <i data-lucide="save" class="w-4 h-4"></i> Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Remote Scan Preview Modal -->
     <div id="scan-preview-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
@@ -910,18 +1549,15 @@
         function updateWsBadgeUI(connected) {
             const badge = document.getElementById('ws-badge');
             const dot = document.getElementById('ws-dot');
-            const text = document.getElementById('ws-text');
-            if (!badge || !dot || !text) return;
+            if (!badge || !dot) return;
 
             if (connected) {
-                badge.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-xs font-semibold text-emerald-400 shadow-sm";
+                badge.className = "inline-flex items-center justify-center";
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-                text.innerText = "En Vivo (WS)";
-                badge.title = "Canal WebSocket en tiempo real activo (cero peticiones HTTP constantes)";
+                badge.title = "WebSocket conectado en vivo";
             } else {
-                badge.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-950/40 border border-amber-500/30 text-xs font-semibold text-amber-400 shadow-sm";
+                badge.className = "inline-flex items-center justify-center";
                 dot.className = "w-2 h-2 rounded-full bg-amber-400";
-                text.innerText = "Reconectando...";
                 badge.title = "Reconectando WebSocket...";
             }
         }
@@ -1246,6 +1882,7 @@
             fetchStatus();
             loadAliases();
             loadFiles(1);
+            loadProfiles();
             loadTasks();
             loadConfiguration();
             loadLogs();
@@ -1258,24 +1895,24 @@
 
         // Tab Switching
         function switchTab(tabId) {
-            ['files', 'tasks', 'contingency', 'logs'].forEach(t => {
+            ['files', 'connections', 'tasks', 'events', 'contingency', 'logs'].forEach(t => {
                 const content = document.getElementById(`tab-content-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (content && btn) {
                     if (t === tabId) {
                         content.classList.remove('hidden');
-                        btn.classList.add('text-indigo-400', 'border-indigo-500');
-                        btn.classList.remove('text-slate-400', 'border-transparent');
+                        btn.setAttribute('data-state', 'active');
                     } else {
                         content.classList.add('hidden');
-                        btn.classList.remove('text-indigo-400', 'border-indigo-500');
-                        btn.classList.add('text-slate-400', 'border-transparent');
+                        btn.setAttribute('data-state', 'inactive');
                     }
                 }
             });
             lucide.createIcons();
             if (tabId === 'files') {
                 loadFiles(currentPage, true);
+            } else if (tabId === 'connections') {
+                loadProfiles();
             } else if (tabId === 'tasks') {
                 loadTasks(true);
             } else if (tabId === 'logs') {
@@ -1490,14 +2127,10 @@
             const btnResume = document.getElementById('btn-resume');
             const btnStop = document.getElementById('btn-stop');
 
-            btnStart.classList.add('hidden');
-            btnStart.classList.remove('flex');
-            btnPause.classList.add('hidden');
-            btnPause.classList.remove('flex');
-            btnResume.classList.add('hidden');
-            btnResume.classList.remove('flex');
-            btnStop.classList.add('hidden');
-            btnStop.classList.remove('flex');
+            if (btnStart) { btnStart.classList.add('hidden'); btnStart.classList.remove('flex'); }
+            if (btnPause) { btnPause.classList.add('hidden'); btnPause.classList.remove('flex'); }
+            if (btnResume) { btnResume.classList.add('hidden'); btnResume.classList.remove('flex'); }
+            if (btnStop) { btnStop.classList.add('hidden'); btnStop.classList.remove('flex'); }
 
             dot.className = "w-2.5 h-2.5 rounded-full";
 
@@ -1505,7 +2138,7 @@
                 dot.classList.add('bg-emerald-400', 'pulse-dot');
                 text.innerText = isSyncing ? 'SINCRONIZANDO' : 'EN ESPERA (ACTIVO)';
                 text.className = 'text-emerald-400';
-                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-xs font-semibold';
+                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-md bg-zinc-900 border border-emerald-500/30 text-xs font-medium';
                 btnPause.classList.remove('hidden');
                 btnPause.classList.add('flex');
                 btnStop.classList.remove('hidden');
@@ -1514,7 +2147,7 @@
                 dot.classList.add('bg-amber-400');
                 text.innerText = 'PAUSADO';
                 text.className = 'text-amber-400';
-                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-950/40 border border-amber-500/30 text-xs font-semibold';
+                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-md bg-zinc-900 border border-amber-500/30 text-xs font-medium';
                 btnResume.classList.remove('hidden');
                 btnResume.classList.add('flex');
                 btnStop.classList.remove('hidden');
@@ -1524,21 +2157,22 @@
                 dot.classList.add('bg-rose-500');
                 text.innerText = 'DETENIDO';
                 text.className = 'text-rose-400';
-                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-950/40 border border-rose-500/30 text-xs font-semibold';
-                btnStart.classList.remove('hidden');
-                btnStart.classList.add('flex');
+                pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-md bg-zinc-900 border border-border text-xs font-medium';
+                if (btnStart) { btnStart.classList.remove('hidden'); btnStart.classList.add('flex'); }
             }
         }
 
-        // Scan all tasks WITHOUT starting them
+        // Scan all tasks WITHOUT starting them (used by header icon & files table refresh icon)
         async function scanAllTasksOnly() {
-            const btn = document.getElementById('btn-scan') || document.getElementById('btn-scan-and-start');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Escaneando...</span>`;
-                lucide.createIcons();
-            }
-            showToast("Escaneando archivos en todas las tareas configuradas...", "info");
+            const btnScan = document.getElementById('btn-scan');
+            const btnRefresh = document.getElementById('btn-files-refresh-sync');
+            const btns = [btnScan, btnRefresh].filter(Boolean);
+            btns.forEach(b => {
+                b.disabled = true;
+                b.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i>`;
+            });
+            lucide.createIcons();
+            showToast("Escaneando y actualizando archivos sin iniciar las tareas...", "info");
 
             try {
                 const res = await fetch('/api/tasks/scan-all', { method: 'POST' });
@@ -1547,7 +2181,7 @@
                     showToast(data.message || "Archivos escaneados con éxito.", "success");
                     fetchStatus();
                     loadFiles(1);
-                    loadTasks();
+                    loadTasks(true);
                     loadLogs();
                 } else {
                     showToast(data.detail || "Error al escanear tareas", "error");
@@ -1555,11 +2189,15 @@
             } catch (err) {
                 showToast(`Error de red: ${err.message}`, "error");
             } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = `<i data-lucide="scan-line" class="w-3.5 h-3.5 shrink-0"></i> <span>Escanear</span>`;
-                    lucide.createIcons();
+                if (btnScan) {
+                    btnScan.disabled = false;
+                    btnScan.innerHTML = `<i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i>`;
                 }
+                if (btnRefresh) {
+                    btnRefresh.disabled = false;
+                    btnRefresh.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>`;
+                }
+                lucide.createIcons();
             }
         }
 
@@ -1869,7 +2507,10 @@
             document.getElementById('task-organize-by-date').checked = true;
             document.getElementById('task-date-from').value = '';
             document.getElementById('task-date-to').value = '';
+            populateTaskProfileSelects('', '');
+            onTaskSourceProfileChange();
             setTaskDestType('s3');
+            onTaskDestProfileChange();
 
             const modal = document.getElementById('task-modal');
             modal.classList.remove('hidden');
@@ -1888,29 +2529,33 @@
                 document.getElementById('task-alias').value = t.alias || '';
                 document.getElementById('task-name').value = t.name || '';
 
-                // SFTP
+                populateTaskProfileSelects(t.source_profile_id || '', t.dest_profile_id || '');
+
+                // SFTP (use raw_source_path so base_path is never doubled)
                 document.getElementById('task-source-host').value = t.source_host || '';
                 document.getElementById('task-source-port').value = t.source_port || '22';
                 document.getElementById('task-source-user').value = t.source_user || '';
                 document.getElementById('task-source-pass').value = t.source_pass || '';
-                document.getElementById('task-source-path').value = t.source_path || '';
+                document.getElementById('task-source-path').value = (t.raw_source_path !== undefined ? t.raw_source_path : t.source_path) || '';
                 document.getElementById('task-source-key-file').value = t.source_key_file || '';
+                onTaskSourceProfileChange();
 
-                // Destination
+                // Destination (use raw_* fields so base_path is never doubled)
                 setTaskDestType(t.dest_type || 's3');
                 document.getElementById('task-s3-provider').value = t.s3_provider || 'AWS';
-                document.getElementById('task-s3-bucket').value = t.s3_bucket || '';
+                document.getElementById('task-s3-bucket').value = (t.dest_profile_id ? (t.raw_s3_bucket !== undefined ? t.raw_s3_bucket : t.s3_bucket) : t.s3_bucket) || '';
                 document.getElementById('task-s3-access-key').value = t.s3_access_key || '';
                 document.getElementById('task-s3-secret-key').value = t.s3_secret_key || '';
                 document.getElementById('task-s3-region').value = t.s3_region || 'us-east-1';
                 document.getElementById('task-s3-endpoint').value = t.s3_endpoint || '';
-                document.getElementById('task-s3-path').value = t.s3_path || '';
+                document.getElementById('task-s3-path').value = (t.raw_s3_path !== undefined ? t.raw_s3_path : t.s3_path) || '';
 
                 document.getElementById('task-ftp-host').value = t.ftp_host || '';
                 document.getElementById('task-ftp-port').value = t.ftp_port || '21';
                 document.getElementById('task-ftp-user').value = t.ftp_user || '';
                 document.getElementById('task-ftp-pass').value = t.ftp_pass || '';
-                document.getElementById('task-ftp-path').value = t.ftp_path || '';
+                document.getElementById('task-ftp-path').value = (t.raw_ftp_path !== undefined ? t.raw_ftp_path : t.ftp_path) || '';
+                onTaskDestProfileChange();
 
                 // Interval & Age & Batch & Concurrency
                 document.getElementById('task-sync-interval').value = t.sync_interval || 60;
@@ -1946,10 +2591,14 @@
 
         function getTaskFormData() {
             const rawId = document.getElementById('task-id').value;
+            const rawSp = document.getElementById('task-source-profile-id').value;
+            const rawDp = document.getElementById('task-dest-profile-id').value;
             return {
                 id: rawId ? parseInt(rawId, 10) : null,
                 alias: document.getElementById('task-alias').value.trim().toUpperCase(),
                 name: document.getElementById('task-name').value.trim(),
+                source_profile_id: rawSp ? parseInt(rawSp, 10) : null,
+                dest_profile_id: rawDp ? parseInt(rawDp, 10) : null,
                 source_type: 'sftp',
                 source_host: document.getElementById('task-source-host').value.trim(),
                 source_port: document.getElementById('task-source-port').value.trim(),
@@ -2012,6 +2661,7 @@
                 if (res.ok) {
                     showToast(data.message || "Tarea guardada con éxito", "success");
                     closeTaskModal();
+                    loadProfiles();
                     loadTasks();
                     loadAliases();
                     fetchStatus();
@@ -2035,6 +2685,7 @@
                 const data = await res.json();
                 if (res.ok) {
                     showToast(data.message || "Tarea eliminada", "success");
+                    loadProfiles();
                     loadTasks();
                     loadAliases();
                     loadFiles(currentPage);
@@ -2081,16 +2732,16 @@
         async function loadTasks(silent = false) {
             const container = document.getElementById('tasks-container');
             if (!container) return;
-            const hasExistingCards = container.querySelector('.bg-slate-900\\/70') !== null;
-            if (!silent && !hasExistingCards) {
+            const hasExistingRows = container.querySelector('tbody tr') !== null;
+            if (!silent && !hasExistingRows) {
                 container.innerHTML = `
-                    <div class="col-span-full py-12 text-center text-slate-500 font-mono text-xs">
-                        <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-400"></i>
+                    <div class="py-12 text-center text-zinc-500 font-mono text-xs">
+                        <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-zinc-400"></i>
                         Cargando tareas activas...
                     </div>
                 `;
                 lucide.createIcons({ root: container });
-            } else if (hasExistingCards) {
+            } else if (hasExistingRows) {
                 container.style.opacity = '0.75';
             }
 
@@ -2099,18 +2750,19 @@
                 if (!res.ok) throw new Error("Error al consultar tareas");
                 const data = await res.json();
                 const tasks = data.tasks || [];
+                populateEventsTaskSelect(tasks);
 
                 if (tasks.length === 0) {
                     container.innerHTML = `
-                        <div class="col-span-full py-12 text-center text-slate-400 bg-slate-900/40 border border-slate-800 rounded-2xl p-8 space-y-3">
-                            <i data-lucide="layers" class="w-10 h-10 mx-auto text-slate-600"></i>
-                            <div class="text-sm font-semibold text-slate-300">No hay tareas de sincronización configuradas</div>
-                            <p class="text-xs text-slate-500 max-w-md mx-auto">
-                                Crea una tarea para sincronizar carpetas del servidor NAS con S3 o FTP de forma continua e independiente.
+                        <div class="py-12 text-center text-zinc-400 p-8 space-y-3">
+                            <i data-lucide="layers" class="w-9 h-9 mx-auto text-zinc-600"></i>
+                            <div class="text-sm font-semibold text-zinc-200">No hay tareas de sincronización configuradas</div>
+                            <p class="text-xs text-zinc-500 max-w-md mx-auto">
+                                Crea una tarea para sincronizar carpetas del servidor NAS hacia S3 o FTP.
                             </p>
                             <div class="flex items-center justify-center gap-2 pt-2">
-                                <button onclick="openCreateTaskModal()" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-900/30 transition">
-                                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Crear Tarea
+                                <button onclick="openCreateTaskModal()" class="ui-btn ui-btn-primary">
+                                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Crear Tarea
                                 </button>
                             </div>
                         </div>
@@ -2119,155 +2771,111 @@
                     return;
                 }
 
-                container.innerHTML = tasks.map(t => {
+                const rowsHtml = tasks.map(t => {
                     const state = t.live_state || t.state || 'stopped';
                     let stateBadge = '';
-                    let actionBtns = '';
+                    let runBtns = '';
 
                     if (state === 'running') {
-                        stateBadge = `<span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ACTIVO</span>`;
-                        actionBtns = `
-                            <button onclick="controlTaskById(${t.id}, 'sync_now')" title="Sincronizar ahora" class="px-2.5 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-lg text-xs font-medium transition flex items-center gap-1">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Ya
-                            </button>
-                            <button onclick="controlTaskById(${t.id}, 'pause')" title="Pausar ciclo" class="px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-medium transition flex items-center gap-1">
-                                <i data-lucide="pause" class="w-3.5 h-3.5"></i> Pausar
-                            </button>
-                            <button onclick="controlTaskById(${t.id}, 'stop')" title="Detener tarea" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition flex items-center gap-1">
-                                <i data-lucide="square" class="w-3.5 h-3.5"></i> Detener
-                            </button>
+                        stateBadge = `<span class="ui-badge bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-mono"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ACTIVO</span>`;
+                        runBtns = `
+                            <button onclick="controlTaskById(${t.id}, 'sync_now')" title="Ejecutar ciclo ahora" class="ui-btn ui-btn-ghost p-1.5 hover:text-zinc-100"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="controlTaskById(${t.id}, 'pause')" title="Pausar" class="ui-btn ui-btn-ghost p-1.5 hover:text-amber-400"><i data-lucide="pause" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="controlTaskById(${t.id}, 'stop')" title="Detener" class="ui-btn ui-btn-ghost p-1.5 hover:text-rose-400"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
                         `;
                     } else if (state === 'paused') {
-                        stateBadge = `<span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold"><span class="w-2 h-2 rounded-full bg-amber-400"></span> PAUSADO</span>`;
-                        actionBtns = `
-                            <button onclick="controlTaskById(${t.id}, 'resume')" title="Reanudar" class="px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-medium transition flex flex-row items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i> <span>Reanudar</span>
-                            </button>
-                            <button onclick="controlTaskById(${t.id}, 'stop')" title="Detener tarea" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition flex flex-row items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="square" class="w-3.5 h-3.5 fill-current shrink-0"></i> <span>Detener</span>
-                            </button>
+                        stateBadge = `<span class="ui-badge bg-amber-500/10 text-amber-400 border-amber-500/20 font-mono"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> PAUSADO</span>`;
+                        runBtns = `
+                            <button onclick="controlTaskById(${t.id}, 'resume')" title="Reanudar" class="ui-btn ui-btn-ghost p-1.5 hover:text-emerald-400"><i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i></button>
+                            <button onclick="controlTaskById(${t.id}, 'stop')" title="Detener" class="ui-btn ui-btn-ghost p-1.5 hover:text-rose-400"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
                         `;
                     } else {
-                        stateBadge = `<span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-bold"><span class="w-2 h-2 rounded-full bg-slate-500"></span> DETENIDO</span>`;
-                        actionBtns = `
-                            <button onclick="controlTaskById(${t.id}, 'start')" title="Iniciar tarea" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition flex flex-row items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i> <span>Iniciar</span>
-                            </button>
+                        stateBadge = `<span class="ui-badge bg-zinc-900 text-zinc-400 border-zinc-800 font-mono"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> DETENIDO</span>`;
+                        runBtns = `
+                            <button onclick="controlTaskById(${t.id}, 'start')" title="Iniciar tarea" class="ui-btn ui-btn-primary py-1.5 px-2.5"><i data-lucide="play" class="w-3 h-3 fill-current"></i></button>
                         `;
                     }
 
-                    const destDesc = t.dest_type === 's3' 
-                        ? `S3: ${t.s3_bucket || ''}${t.s3_path ? '/' + t.s3_path : ''}`
-                        : `FTP: ${t.ftp_host || ''}${t.ftp_path || ''}`;
+                    const destDesc = t.dest_type === 's3'
+                        ? `s3://${t.s3_bucket || ''}${t.s3_path ? '/' + t.s3_path : ''}`
+                        : `ftp://${t.ftp_host || ''}${t.ftp_path ? '/' + String(t.ftp_path).replace(/^\/+/, '') : ''}`;
 
-                    const aliasColor = t.alias === 'STRAIN' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' :
-                                       t.alias === 'FBE' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
-                                       'bg-violet-500/20 text-violet-300 border-violet-500/30';
+                    const filterNote = (t.date_from || t.date_to)
+                        ? `<div class="text-[10px] text-zinc-400 font-mono mt-0.5 truncate" title="Filtro de fechas">${escapeHtml((t.date_from || '...').replace('T', ' '))} → ${escapeHtml((t.date_to || '...').replace('T', ' '))}</div>`
+                        : '';
 
-                    const activeTransferBanner = (t.is_syncing && t.current_file) ? `
-                        <div class="mt-3 p-2 bg-indigo-950/60 border border-indigo-500/30 rounded-lg flex items-center gap-2 text-[11px] text-indigo-200">
-                            <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin text-indigo-400 shrink-0"></i>
-                            <span class="truncate">Enviando: <b>${t.current_file}</b></span>
-                        </div>
-                    ` : '';
+                    const activeNote = (t.is_syncing && t.current_file)
+                        ? `<div class="text-[10px] text-emerald-400 font-mono mt-0.5 truncate flex items-center gap-1"><i data-lucide="loader" class="w-2.5 h-2.5 animate-spin shrink-0"></i>${escapeHtml(t.current_file)}</div>`
+                        : '';
 
-                    let dateFilterBadge = '';
-                    if (t.date_from || t.date_to) {
-                        let filterText = '';
-                        if (t.date_from && t.date_to) {
-                            filterText = `${t.date_from.replace('T', ' ')} → ${t.date_to.replace('T', ' ')}`;
-                        } else if (t.date_from) {
-                            filterText = `Desde: ${t.date_from.replace('T', ' ')}`;
-                        } else {
-                            filterText = `Hasta: ${t.date_to.replace('T', ' ')}`;
-                        }
-                        dateFilterBadge = `
-                            <div class="mt-2.5 px-2.5 py-1.5 bg-indigo-950/40 border border-indigo-500/30 rounded-lg flex items-center gap-1.5 text-[11px] text-indigo-300 font-mono">
-                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-                                <span class="truncate">Filtro fecha: <b>${filterText}</b></span>
-                            </div>
-                        `;
-                    }
+                    const safeTitle = escapeHtml((t.name && t.name !== t.alias) ? t.name : '');
+                    const safeDeleteName = (t.name || t.alias).replace(/'/g, "\\'");
 
                     return `
-                        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between hover:border-slate-750 transition shadow-sm space-y-4">
-                            <div>
-                                <!-- Header: Alias & State -->
-                                <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-800/80">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border tracking-wider ${aliasColor}">
-                                            ${t.alias}
-                                        </span>
-                                        <div class="min-w-0">
-                                            <h3 class="text-sm font-bold text-white truncate" title="${t.name || t.alias}">${t.name || t.alias}</h3>
-                                            <p class="text-[11px] text-slate-400 font-mono truncate">SFTP: ${t.source_host || 'localhost'}:${t.source_path || '/'}</p>
-                                        </div>
-                                    </div>
-                                    <div class="shrink-0">
-                                        ${stateBadge}
-                                    </div>
+                        <tr class="hover:bg-zinc-900/50 transition align-middle">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="ui-badge bg-zinc-900 text-zinc-100 border-zinc-700 font-mono text-[11px] shrink-0">${escapeHtml(t.alias)}</span>
+                                    ${safeTitle ? `<span class="text-xs font-medium text-zinc-200 truncate max-w-[160px]" title="${safeTitle}">${safeTitle}</span>` : ''}
                                 </div>
-
-                                <!-- Details Grid -->
-                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3 text-[11px]">
-                                    <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span class="text-slate-500 block text-[10px] uppercase font-semibold">Destino</span>
-                                        <span class="font-mono text-slate-200 truncate block mt-0.5" title="${destDesc}">${destDesc}</span>
-                                    </div>
-                                    <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span class="text-slate-500 block text-[10px] uppercase font-semibold">Intervalo</span>
-                                        <span class="font-mono text-slate-200 block mt-0.5">${t.sync_interval || 60}s</span>
-                                    </div>
-                                    <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span class="text-slate-500 block text-[10px] uppercase font-semibold" title="Solo se registran y sincronizan archivos con más de este tiempo de antigüedad">Antigüedad</span>
-                                        <span class="font-mono text-slate-200 block mt-0.5">&gt;${t.min_file_age !== undefined ? t.min_file_age : 2} min</span>
-                                    </div>
-                                    <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span class="text-slate-500 block text-[10px] uppercase font-semibold" title="Límite de archivos a enviar por cada ciclo de sincronización (0 = sin límite)">Por Ciclo</span>
-                                        <span class="font-mono text-indigo-300 block mt-0.5">${(t.max_files_per_cycle && t.max_files_per_cycle > 0) ? t.max_files_per_cycle + ' arch.' : 'Sin límite'}</span>
-                                    </div>
-                                    <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span class="text-slate-500 block text-[10px] uppercase font-semibold" title="Archivos enviándose de forma simultánea en paralelo (1 a 50)">Simultáneos</span>
-                                        <span class="font-mono text-emerald-400 font-bold block mt-0.5">${t.max_concurrent_transfers || 1} arch.</span>
-                                    </div>
+                                ${filterNote}
+                                ${activeNote}
+                            </td>
+                            <td class="px-4 py-3 max-w-[220px]">
+                                ${t.source_profile_name ? `<div class="text-[10px] text-emerald-400 font-medium">${escapeHtml(t.source_profile_name)}</div>` : ''}
+                                <div class="font-mono text-[11px] text-zinc-300 truncate" title="${escapeHtml(t.source_host || '')}:${escapeHtml(t.source_path || '/')}">${escapeHtml(t.source_path || '/')}</div>
+                            </td>
+                            <td class="px-4 py-3 max-w-[220px]">
+                                ${t.dest_profile_name ? `<div class="text-[10px] text-sky-400 font-medium">${escapeHtml(t.dest_profile_name)}</div>` : ''}
+                                <div class="font-mono text-[11px] text-zinc-300 truncate" title="${escapeHtml(destDesc)}">${escapeHtml(destDesc)}</div>
+                            </td>
+                            <td class="px-3 py-3 font-mono text-[11px] text-zinc-300 whitespace-nowrap">
+                                <div>${t.sync_interval || 60}s <span class="text-zinc-500">· &gt;${t.min_file_age !== undefined ? t.min_file_age : 2}m</span></div>
+                                <div class="text-[10px] text-zinc-500">Ciclo: ${(t.max_files_per_cycle && t.max_files_per_cycle > 0) ? t.max_files_per_cycle : '∞'} · Par: ${t.max_concurrent_transfers || 1}</div>
+                            </td>
+                            <td class="px-3 py-3 whitespace-nowrap">
+                                ${stateBadge}
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <div class="flex items-center justify-end gap-0.5">
+                                    ${runBtns}
+                                    <span class="w-px h-4 bg-zinc-800 mx-1"></span>
+                                    <button onclick="pingTask(${t.id}, 'source')" title="Ping Origen" class="ui-btn ui-btn-ghost p-1.5 hover:text-emerald-400"><i data-lucide="server" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="pingTask(${t.id}, 'destination')" title="Ping Destino" class="ui-btn ui-btn-ghost p-1.5 hover:text-sky-400"><i data-lucide="cloud" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="scanTaskByIdPreview(${t.id})" title="Previsualizar archivos en NAS" class="ui-btn ui-btn-ghost p-1.5 hover:text-zinc-100"><i data-lucide="scan" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="openEditTaskModal(${t.id})" title="Editar tarea" class="ui-btn ui-btn-ghost p-1.5 hover:text-zinc-100"><i data-lucide="settings" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="deleteTask(${t.id}, '${safeDeleteName}')" title="Eliminar tarea" class="ui-btn ui-btn-ghost p-1.5 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                 </div>
-
-                                ${dateFilterBadge}
-                                ${activeTransferBanner}
-                            </div>
-
-                            <!-- Footer / Actions Bar -->
-                            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                                <div class="flex items-center gap-1.5">
-                                    ${actionBtns}
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <button onclick="pingTask(${t.id}, 'source')" title="Ping al Servidor de Origen (NAS SFTP)" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-emerald-400 rounded-lg transition">
-                                        <i data-lucide="server" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="pingTask(${t.id}, 'destination')" title="Ping al Almacenamiento Destino (S3 / FTP)" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-sky-400 rounded-lg transition">
-                                        <i data-lucide="cloud" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="scanTaskByIdPreview(${t.id})" title="Escanear archivos NAS" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded-lg transition">
-                                        <i data-lucide="scan" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="openEditTaskModal(${t.id})" title="Configuración de la tarea" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 rounded-lg transition">
-                                        <i data-lucide="settings" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="deleteTask(${t.id}, '${(t.name || t.alias).replace(/'/g, "\\'")}')" title="Eliminar tarea" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-rose-400 rounded-lg transition">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+                            </td>
+                        </tr>
                     `;
                 }).join('');
+
+                container.innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-zinc-300">
+                            <thead class="bg-zinc-900/70 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-border">
+                                <tr>
+                                    <th class="px-4 py-3 font-medium">Alias / Tarea</th>
+                                    <th class="px-4 py-3 font-medium">Origen (SFTP)</th>
+                                    <th class="px-4 py-3 font-medium">Destino</th>
+                                    <th class="px-3 py-3 font-medium">Configuración</th>
+                                    <th class="px-3 py-3 font-medium">Estado</th>
+                                    <th class="px-4 py-3 font-medium text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-zinc-800/70">
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
 
                 lucide.createIcons({ root: container });
             } catch (err) {
                 container.innerHTML = `
-                    <div class="col-span-full py-8 text-center text-rose-400 font-mono text-xs">
-                        Error al cargar tareas: ${err.message}
+                    <div class="py-8 text-center text-rose-400 font-mono text-xs">
+                        Error al cargar tareas: ${escapeHtml(err.message)}
                     </div>
                 `;
             } finally {
@@ -2460,12 +3068,12 @@
 
         async function pingCurrentModalTask(target = 'source') {
             const formSettings = getTaskFormData();
-            if (target === 'source' && !formSettings.source_host) {
-                showToast("Por favor ingresa al menos el Host / IP del servidor SFTP de origen", "error");
+            if (target === 'source' && !formSettings.source_profile_id && !formSettings.source_host) {
+                showToast("Selecciona un origen general o ingresa el Host / IP del servidor SFTP", "error");
                 return;
             }
-            if (target === 'destination' && formSettings.dest_type === 'ftp' && !formSettings.ftp_host) {
-                showToast("Por favor ingresa el Host / IP del servidor FTP de destino", "error");
+            if (target === 'destination' && !formSettings.dest_profile_id && formSettings.dest_type === 'ftp' && !formSettings.ftp_host) {
+                showToast("Selecciona un destino general o ingresa el Host / IP del servidor FTP", "error");
                 return;
             }
             const label = target === 'source' ? 'Origen (SFTP NAS)' : 'Destino (S3 / FTP)';
@@ -2490,13 +3098,15 @@
         async function testCurrentModalDest() {
             const formSettings = getTaskFormData();
             const destType = (formSettings.dest_type || 's3').toLowerCase();
-            if (destType === 'ftp' && !formSettings.ftp_host) {
-                showToast("Por favor ingresa el Host / IP del servidor FTP", "error");
-                return;
-            }
-            if (destType === 's3' && (!formSettings.s3_access_key || !formSettings.s3_secret_key)) {
-                showToast("Por favor ingresa Access Key y Secret Key de S3", "error");
-                return;
+            if (!formSettings.dest_profile_id) {
+                if (destType === 'ftp' && !formSettings.ftp_host) {
+                    showToast("Por favor ingresa el Host / IP del servidor FTP", "error");
+                    return;
+                }
+                if (destType === 's3' && (!formSettings.s3_access_key || !formSettings.s3_secret_key)) {
+                    showToast("Por favor ingresa Access Key y Secret Key de S3", "error");
+                    return;
+                }
             }
             showToast(`Probando autenticación y conexión con destino ${destType.toUpperCase()} (vía Rclone)...`, "info");
             try {
@@ -2562,8 +3172,9 @@
             }
         }
 
-        // Load Remotes Config
+        // Load Remotes Config (safe guard if legacy inputs are absent)
         async function loadConfiguration() {
+            if (!document.getElementById('source_host')) return;
             try {
                 const res = await fetch('/api/config');
                 if (!res.ok) return;
@@ -2823,11 +3434,781 @@
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeTaskModal();
+                closeProfileModal();
                 if (typeof closeNetworkModal === 'function') closeNetworkModal();
                 if (typeof closeScanPreviewModal === 'function') closeScanPreviewModal();
                 closeErrorModal();
             }
         });
+
+        // ==================== REUSABLE CONNECTION PROFILES ====================
+        let allProfiles = [];
+        let profileModalOpenedFromTask = false;
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
+        function joinClientPath(base, sub) {
+            const b = String(base || '').trim().replace(/\\/g, '/');
+            const s = String(sub || '').trim().replace(/\\/g, '/');
+            if (!s) return b;
+            if (s.startsWith('/')) return s;
+            if (!b) return s;
+            const isAbs = b.startsWith('/');
+            const cb = b.replace(/^\/+|\/+$/g, '');
+            const cs = s.replace(/^\/+|\/+$/g, '');
+            if (!cb) return isAbs ? '/' + cs : cs;
+            if (cs.toLowerCase() === cb.toLowerCase() || cs.toLowerCase().startsWith(cb.toLowerCase() + '/')) {
+                return isAbs ? '/' + cs : cs;
+            }
+            const joined = `${cb}/${cs}`;
+            return isAbs ? '/' + joined : joined;
+        }
+
+        async function loadProfiles() {
+            try {
+                const res = await fetch('/api/profiles');
+                if (!res.ok) return;
+                const data = await res.json();
+                allProfiles = data.profiles || [];
+                renderProfilesLists();
+                const selSrc = document.getElementById('task-source-profile-id')?.value || '';
+                const selDst = document.getElementById('task-dest-profile-id')?.value || '';
+                populateTaskProfileSelects(selSrc, selDst);
+            } catch (err) {
+                console.error("Error loading profiles:", err);
+            }
+        }
+
+        function renderProfilesLists() {
+            const srcBox = document.getElementById('profiles-source-list');
+            const dstBox = document.getElementById('profiles-dest-list');
+            const srcCount = document.getElementById('profiles-source-count');
+            const dstCount = document.getElementById('profiles-dest-count');
+            if (!srcBox || !dstBox) return;
+
+            const sources = allProfiles.filter(p => p.role === 'source');
+            const dests = allProfiles.filter(p => p.role === 'destination');
+            if (srcCount) srcCount.innerText = String(sources.length);
+            if (dstCount) dstCount.innerText = String(dests.length);
+
+            if (sources.length === 0) {
+                srcBox.innerHTML = `<div class="flex-1 min-h-[78px] p-3 rounded-md bg-zinc-950 border border-dashed border-zinc-800 text-[11px] text-zinc-500 flex items-center justify-center text-center">No hay orígenes configurados.</div>`;
+            } else {
+                srcBox.innerHTML = sources.map(p => `
+                    <div class="h-[78px] px-3.5 py-2.5 rounded-md bg-zinc-900/50 border border-border flex items-center justify-between gap-3 hover:border-zinc-700 transition">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-zinc-100 truncate">${escapeHtml(p.name)}</span>
+                                <span class="ui-badge bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-mono">SFTP</span>
+                                <span class="text-[10px] text-zinc-500 shrink-0">${p.task_count || 0} tarea(s)</span>
+                            </div>
+                            <div class="text-[11px] text-zinc-400 font-mono truncate">${escapeHtml(p.username)}@${escapeHtml(p.host)}:${escapeHtml(p.port || '22')}</div>
+                            <div class="text-[10px] text-zinc-500 font-mono truncate">${p.base_path ? escapeHtml(p.base_path) : 'Sin ruta base'}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="pingProfile(${p.id}, '${escapeHtml(p.name)}')" title="Ping" class="ui-btn ui-btn-ghost p-1.5"><i data-lucide="activity" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="openProfileModal('source', ${p.id})" title="Editar" class="ui-btn ui-btn-ghost p-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteProfile(${p.id}, '${escapeHtml(p.name)}')" title="Eliminar" class="ui-btn ui-btn-ghost p-1.5 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (dests.length === 0) {
+                dstBox.innerHTML = `<div class="flex-1 min-h-[78px] p-3 rounded-md bg-zinc-950 border border-dashed border-zinc-800 text-[11px] text-zinc-500 flex items-center justify-center text-center">No hay destinos configurados.</div>`;
+            } else {
+                dstBox.innerHTML = dests.map(p => {
+                    const isS3 = (p.conn_type || 's3') === 's3';
+                    const line1 = isS3
+                        ? (p.s3_endpoint || p.s3_provider || 'AWS S3')
+                        : `${p.username}@${p.host}:${p.port || '21'}`;
+                    const line2 = isS3
+                        ? (p.s3_bucket ? `Bucket base: ${p.s3_bucket}` : (p.base_path || 'Bucket definido por tarea'))
+                        : (p.base_path || 'Sin ruta base');
+                    return `
+                        <div class="h-[78px] px-3.5 py-2.5 rounded-md bg-zinc-900/50 border border-border flex items-center justify-between gap-3 hover:border-zinc-700 transition">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-semibold text-zinc-100 truncate">${escapeHtml(p.name)}</span>
+                                    <span class="ui-badge bg-sky-500/10 text-sky-400 border-sky-500/20 font-mono">${escapeHtml((p.conn_type || 's3').toUpperCase())}</span>
+                                    <span class="text-[10px] text-zinc-500 shrink-0">${p.task_count || 0} tarea(s)</span>
+                                </div>
+                                <div class="text-[11px] text-zinc-400 font-mono truncate">${escapeHtml(line1)}</div>
+                                <div class="text-[10px] text-zinc-500 font-mono truncate">${escapeHtml(line2)}</div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="pingProfile(${p.id}, '${escapeHtml(p.name)}')" title="Ping" class="ui-btn ui-btn-ghost p-1.5"><i data-lucide="activity" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="openProfileModal('destination', ${p.id})" title="Editar" class="ui-btn ui-btn-ghost p-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="deleteProfile(${p.id}, '${escapeHtml(p.name)}')" title="Eliminar" class="ui-btn ui-btn-ghost p-1.5 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons({ root: srcBox });
+            lucide.createIcons({ root: dstBox });
+        }
+
+        function populateTaskProfileSelects(selectedSourceId = '', selectedDestId = '') {
+            const srcSel = document.getElementById('task-source-profile-id');
+            const dstSel = document.getElementById('task-dest-profile-id');
+            if (!srcSel || !dstSel) return;
+
+            const sources = allProfiles.filter(p => p.role === 'source');
+            const dests = allProfiles.filter(p => p.role === 'destination');
+
+            srcSel.innerHTML = `<option value="">Configuración manual (personalizada)</option>` +
+                sources.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.host)}${p.base_path ? ' · ' + escapeHtml(p.base_path) : ''})</option>`).join('');
+            dstSel.innerHTML = `<option value="">Configuración manual (personalizada)</option>` +
+                dests.map(p => `<option value="${p.id}">${escapeHtml(p.name)} [${escapeHtml((p.conn_type || 's3').toUpperCase())}]</option>`).join('');
+
+            srcSel.value = selectedSourceId ? String(selectedSourceId) : '';
+            dstSel.value = selectedDestId ? String(selectedDestId) : '';
+        }
+
+        function onTaskSourceProfileChange() {
+            const pid = document.getElementById('task-source-profile-id').value;
+            const manual = document.getElementById('task-source-manual-fields');
+            const summary = document.getElementById('task-source-profile-summary');
+            const hostEl = document.getElementById('task-source-host');
+            const userEl = document.getElementById('task-source-user');
+            const pathLabel = document.getElementById('task-source-path-label');
+
+            if (pid) {
+                const p = allProfiles.find(x => String(x.id) === String(pid));
+                manual.classList.add('hidden');
+                hostEl.required = false;
+                userEl.required = false;
+                pathLabel.innerText = 'Subcarpeta en este Origen (ej. FBE o StrainRate)';
+                if (p) {
+                    summary.classList.remove('hidden');
+                    summary.innerHTML = `Usando <b>${escapeHtml(p.name)}</b> → ${escapeHtml(p.username)}@${escapeHtml(p.host)}:${escapeHtml(p.port || '22')} ${p.base_path ? '· Base: <b>' + escapeHtml(p.base_path) + '</b>' : ''}`;
+                }
+            } else {
+                manual.classList.remove('hidden');
+                hostEl.required = true;
+                userEl.required = true;
+                summary.classList.add('hidden');
+                pathLabel.innerText = 'Ruta de Carpeta en NAS';
+            }
+            updateTaskPathPreviews();
+        }
+
+        function onTaskDestProfileChange() {
+            const pid = document.getElementById('task-dest-profile-id').value;
+            const toggle = document.getElementById('task-dest-type-toggle');
+            const summary = document.getElementById('task-dest-profile-summary');
+            const s3Creds = document.getElementById('task-dest-s3-creds');
+            const ftpCreds = document.getElementById('task-dest-ftp-creds');
+
+            if (pid) {
+                const p = allProfiles.find(x => String(x.id) === String(pid));
+                if (p) {
+                    const dtype = (p.conn_type || 's3').toLowerCase();
+                    setTaskDestType(dtype);
+                    toggle.classList.add('hidden');
+                    s3Creds.classList.add('hidden');
+                    ftpCreds.classList.add('hidden');
+                    summary.classList.remove('hidden');
+                    const info = dtype === 's3'
+                        ? `${p.s3_endpoint || p.s3_provider || 'AWS S3'} · Región: ${p.s3_region || 'us-east-1'}${p.base_path ? ' · Base: ' + p.base_path : ''}`
+                        : `${p.username}@${p.host}:${p.port || '21'}${p.base_path ? ' · Base: ' + p.base_path : ''}`;
+                    summary.innerHTML = `Usando <b>${escapeHtml(p.name)}</b> [${dtype.toUpperCase()}] → ${escapeHtml(info)}`;
+                }
+            } else {
+                toggle.classList.remove('hidden');
+                s3Creds.classList.remove('hidden');
+                ftpCreds.classList.remove('hidden');
+                summary.classList.add('hidden');
+            }
+            updateTaskPathPreviews();
+        }
+
+        function updateTaskPathPreviews() {
+            const srcPid = document.getElementById('task-source-profile-id')?.value;
+            const srcPreview = document.getElementById('task-source-full-preview');
+            const srcSub = document.getElementById('task-source-path')?.value.trim() || '';
+            if (srcPreview) {
+                const p = allProfiles.find(x => String(x.id) === String(srcPid));
+                if (p && p.base_path) {
+                    srcPreview.classList.remove('hidden');
+                    srcPreview.innerText = `Ruta completa resultante: ${joinClientPath(p.base_path, srcSub)}`;
+                } else {
+                    srcPreview.classList.add('hidden');
+                }
+            }
+
+            const dstPid = document.getElementById('task-dest-profile-id')?.value;
+            const dp = allProfiles.find(x => String(x.id) === String(dstPid));
+            const s3Preview = document.getElementById('task-s3-full-preview');
+            const ftpPreview = document.getElementById('task-ftp-full-preview');
+
+            if (s3Preview) {
+                const b = document.getElementById('task-s3-bucket')?.value.trim() || (dp ? dp.s3_bucket : '') || '';
+                const sp = document.getElementById('task-s3-path')?.value.trim() || '';
+                const fullPrefix = dp ? joinClientPath(dp.base_path, sp) : sp;
+                if (b || fullPrefix) {
+                    s3Preview.classList.remove('hidden');
+                    s3Preview.innerText = `Destino resultante: s3://${b || '(sin bucket)'}${fullPrefix ? '/' + fullPrefix.replace(/^\/+/, '') : ''}`;
+                } else {
+                    s3Preview.classList.add('hidden');
+                }
+            }
+            if (ftpPreview) {
+                const fp = document.getElementById('task-ftp-path')?.value.trim() || '';
+                const fullFtp = dp ? joinClientPath(dp.base_path, fp) : fp;
+                if (dp && dp.base_path) {
+                    ftpPreview.classList.remove('hidden');
+                    ftpPreview.innerText = `Carpeta resultante: ${fullFtp}`;
+                } else {
+                    ftpPreview.classList.add('hidden');
+                }
+            }
+        }
+
+        function setProfileConnType(type) {
+            document.getElementById('profile-conn-type').value = type;
+            const hostFields = document.getElementById('profile-host-fields');
+            const s3Fields = document.getElementById('profile-s3-fields');
+            const keyRow = document.getElementById('profile-key-row');
+            const btnS3 = document.getElementById('profile-btn-type-s3');
+            const btnFtp = document.getElementById('profile-btn-type-ftp');
+            const baseLabel = document.getElementById('profile-base-path-label');
+            const baseHint = document.getElementById('profile-base-path-hint');
+            const portEl = document.getElementById('profile-port');
+
+            if (type === 's3') {
+                hostFields.classList.add('hidden');
+                s3Fields.classList.remove('hidden');
+                btnS3.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition';
+                btnFtp.className = 'px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition';
+                baseLabel.innerText = 'Prefijo / Carpeta Base en Destino (Opcional)';
+                baseHint.innerText = 'Déjalo vacío si cada tarea apunta directamente a la raíz de su bucket.';
+            } else {
+                hostFields.classList.remove('hidden');
+                s3Fields.classList.add('hidden');
+                if (type === 'sftp') {
+                    keyRow.classList.remove('hidden');
+                    if (!portEl.value || portEl.value === '21') portEl.value = '22';
+                    baseLabel.innerText = 'Ruta Base en NAS (Opcional)';
+                    baseHint.innerText = 'Ej: NAS-A/ETESAL_Acajutla → en cada tarea indicas solo FBE o StrainRate.';
+                } else {
+                    keyRow.classList.add('hidden');
+                    if (!portEl.value || portEl.value === '22') portEl.value = '21';
+                    btnFtp.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition';
+                    btnS3.className = 'px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition';
+                    baseLabel.innerText = 'Carpeta Base en FTP (Opcional)';
+                    baseHint.innerText = 'Las tareas añadirán su subcarpeta específica.';
+                }
+            }
+        }
+
+        async function openProfileModal(role = 'source', profileId = null, fromTaskModal = false) {
+            profileModalOpenedFromTask = fromTaskModal;
+            document.getElementById('profile-form').reset();
+            document.getElementById('profile-id').value = profileId || '';
+            document.getElementById('profile-role').value = role;
+
+            const destTypeRow = document.getElementById('profile-dest-type-row');
+            const title = document.getElementById('profile-modal-title');
+            const subtitle = document.getElementById('profile-modal-subtitle');
+
+            if (role === 'source') {
+                destTypeRow.classList.add('hidden');
+                setProfileConnType('sftp');
+                title.innerText = profileId ? 'Editar Origen General (NAS SFTP)' : 'Nuevo Origen General (NAS SFTP)';
+                subtitle.innerText = 'Define IP, usuario y carpeta base para reutilizar en varias tareas';
+            } else {
+                destTypeRow.classList.remove('hidden');
+                setProfileConnType('s3');
+                title.innerText = profileId ? 'Editar Destino General (S3 / FTP)' : 'Nuevo Destino General (S3 / FTP)';
+                subtitle.innerText = 'Define las credenciales del servidor y elige el bucket en cada tarea';
+            }
+
+            if (profileId) {
+                try {
+                    const res = await fetch(`/api/profiles/${profileId}`);
+                    if (!res.ok) throw new Error('No se pudo cargar el perfil');
+                    const p = await res.json();
+                    document.getElementById('profile-name').value = p.name || '';
+                    document.getElementById('profile-role').value = p.role || role;
+                    setProfileConnType(p.conn_type || (role === 'source' ? 'sftp' : 's3'));
+                    document.getElementById('profile-host').value = p.host || '';
+                    document.getElementById('profile-port').value = p.port || (p.conn_type === 'ftp' ? '21' : '22');
+                    document.getElementById('profile-username').value = p.username || '';
+                    document.getElementById('profile-password').value = p.password || '';
+                    document.getElementById('profile-key-file').value = p.key_file || '';
+                    document.getElementById('profile-base-path').value = p.base_path || '';
+                    document.getElementById('profile-s3-provider').value = p.s3_provider || 'Other';
+                    document.getElementById('profile-s3-region').value = p.s3_region || 'us-east-1';
+                    document.getElementById('profile-s3-endpoint').value = p.s3_endpoint || '';
+                    document.getElementById('profile-s3-access-key').value = p.s3_access_key || '';
+                    document.getElementById('profile-s3-secret-key').value = p.s3_secret_key || '';
+                    document.getElementById('profile-s3-bucket').value = p.s3_bucket || '';
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    return;
+                }
+            }
+
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getProfileFormData() {
+            const rawId = document.getElementById('profile-id').value;
+            return {
+                id: rawId ? parseInt(rawId, 10) : null,
+                name: document.getElementById('profile-name').value.trim(),
+                role: document.getElementById('profile-role').value,
+                conn_type: document.getElementById('profile-conn-type').value,
+                host: document.getElementById('profile-host').value.trim(),
+                port: document.getElementById('profile-port').value.trim(),
+                username: document.getElementById('profile-username').value.trim(),
+                password: document.getElementById('profile-password').value,
+                key_file: document.getElementById('profile-key-file').value.trim(),
+                base_path: document.getElementById('profile-base-path').value.trim(),
+                s3_provider: document.getElementById('profile-s3-provider').value,
+                s3_region: document.getElementById('profile-s3-region').value.trim(),
+                s3_endpoint: document.getElementById('profile-s3-endpoint').value.trim(),
+                s3_access_key: document.getElementById('profile-s3-access-key').value.trim(),
+                s3_secret_key: document.getElementById('profile-s3-secret-key').value,
+                s3_bucket: document.getElementById('profile-s3-bucket').value.trim(),
+            };
+        }
+
+        async function submitProfileForm(e) {
+            e.preventDefault();
+            const payload = getProfileFormData();
+            try {
+                const res = await fetch(payload.id ? `/api/profiles/${payload.id}` : '/api/profiles', {
+                    method: payload.id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || 'Error al guardar conexión', 'error');
+                    return;
+                }
+                showToast(data.message || 'Conexión guardada', 'success');
+                const savedId = payload.id || data.profile_id;
+                closeProfileModal();
+                await loadProfiles();
+                if (profileModalOpenedFromTask && savedId) {
+                    if (payload.role === 'source') {
+                        document.getElementById('task-source-profile-id').value = String(savedId);
+                        onTaskSourceProfileChange();
+                    } else {
+                        document.getElementById('task-dest-profile-id').value = String(savedId);
+                        onTaskDestProfileChange();
+                    }
+                }
+                loadTasks(true);
+            } catch (err) {
+                showToast(`Error de red: ${err.message}`, 'error');
+            }
+        }
+
+        async function deleteProfile(profileId, name) {
+            if (!confirm(`¿Eliminar la conexión general '${name}'?`)) return;
+            try {
+                const res = await fetch(`/api/profiles/${profileId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || 'No se pudo eliminar', 'error');
+                    return;
+                }
+                showToast(data.message || 'Conexión eliminada', 'success');
+                loadProfiles();
+            } catch (err) {
+                showToast(`Error: ${err.message}`, 'error');
+            }
+        }
+
+        async function pingProfile(profileId, name) {
+            showToast(`Haciendo ping a '${name}'...`, 'info');
+            try {
+                const res = await fetch(`/api/profiles/${profileId}/ping`, { method: 'POST' });
+                const data = await res.json();
+                showPingResultToast(data, 'all');
+            } catch (err) {
+                showToast(`Error al hacer ping: ${err.message}`, 'error');
+            }
+        }
+
+        async function testProfileModalConnection() {
+            const payload = getProfileFormData();
+            showToast('Probando conexión...', 'info');
+            try {
+                const res = await fetch('/api/profiles/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                showToast(data.message || (data.success ? 'Conexión exitosa' : 'Falló la conexión'), data.success ? 'success' : 'error');
+            } catch (err) {
+                showToast(`Error: ${err.message}`, 'error');
+            }
+        }
+
+        // ==================== EARTHQUAKE / EVENT LIST (CSV + INTERACTIVE BUILDER) ====================
+        let lastMatchedEventFileIds = [];
+        let earthquakeEventsList = [];
+
+        function populateEventsTaskSelect(tasks) {
+            const sel = document.getElementById('events-task-select');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = `<option value="">Todas las tareas</option>` +
+                tasks.map(t => `<option value="${t.id}">${escapeHtml(t.alias)} — ${escapeHtml(t.name || t.alias)}</option>`).join('');
+            sel.value = prev;
+        }
+
+        function updateEventsFormulaLabel() {
+            const b = Math.max(0, parseInt(document.getElementById('events-files-before').value || '0', 10));
+            const a = Math.max(0, parseInt(document.getElementById('events-files-after').value || '0', 10));
+            const total = b + 1 + a;
+            document.getElementById('events-formula-label').innerHTML = `Total: <b>${total}</b> archivo(s) por sismo (${b} antes + 1 + ${a} después)`;
+        }
+
+        function normalizeEventDtString(rawVal) {
+            const s = String(rawVal || '').trim();
+            if (!s) return null;
+            // YYYY-MM-DD HH:MM(:SS)? or YYYY-MM-DDTHH:MM(:SS)? or YYYY/MM/DD
+            let m = s.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])[T\s]+([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?/);
+            if (m) {
+                const [, y, mo, d, h, mi, sec] = m;
+                return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')} ${h.padStart(2,'0')}:${mi}${sec ? ':' + sec : ':00'}`;
+            }
+            // DD/MM/YYYY HH:MM(:SS)? or DD-MM-YYYY
+            m = s.match(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})[T\s]+([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?/);
+            if (m) {
+                const [, d, mo, y, h, mi, sec] = m;
+                return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')} ${h.padStart(2,'0')}:${mi}${sec ? ':' + sec : ':00'}`;
+            }
+            // Compact YYYYMMDDTHHMM(SS)?
+            m = s.match(/\b(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3])([0-5]\d)([0-5]\d)?\b/);
+            if (m) {
+                const [, y, mo, d, h, mi, sec] = m;
+                return `${y}-${mo}-${d} ${h}:${mi}:${sec || '00'}`;
+            }
+            return null;
+        }
+
+        function renderEventsList() {
+            const box = document.getElementById('events-list-items');
+            const cnt = document.getElementById('events-list-count');
+            if (!box) return;
+            if (cnt) cnt.innerText = String(earthquakeEventsList.length);
+
+            if (earthquakeEventsList.length === 0) {
+                box.innerHTML = `<div class="py-8 px-3 text-center text-[11px] text-zinc-500">Agrega fechas arriba o importa un archivo CSV.</div>`;
+                return;
+            }
+
+            box.innerHTML = earthquakeEventsList.map((ev, idx) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-zinc-900/60 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-[10px] font-mono text-zinc-500 w-5 text-right shrink-0">${idx + 1}.</span>
+                        <span class="text-[11px] font-mono text-zinc-100 shrink-0">${escapeHtml(ev.datetime)}</span>
+                        ${ev.label ? `<span class="ui-badge bg-zinc-900 text-zinc-300 border-zinc-800 truncate">${escapeHtml(ev.label)}</span>` : ''}
+                    </div>
+                    <button type="button" onclick="removeEventFromList(${idx})" title="Quitar evento" class="ui-btn ui-btn-ghost p-1 hover:text-rose-400 shrink-0">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons({ root: box });
+        }
+
+        function addEventToList() {
+            const dtEl = document.getElementById('events-add-datetime');
+            const lblEl = document.getElementById('events-add-label');
+            const rawDt = (dtEl.value || '').trim();
+            if (!rawDt) {
+                showToast('Selecciona una fecha y hora antes de añadir.', 'error');
+                dtEl.focus();
+                return;
+            }
+            const normalized = normalizeEventDtString(rawDt.replace('T', ' '));
+            if (!normalized) {
+                showToast('Formato de fecha y hora no válido.', 'error');
+                return;
+            }
+            const label = (lblEl.value || '').trim();
+            if (earthquakeEventsList.some(ev => ev.datetime === normalized)) {
+                showToast(`El evento ${normalized} ya está en la lista.`, 'info');
+                return;
+            }
+            earthquakeEventsList.push({ datetime: normalized, label });
+            dtEl.value = '';
+            lblEl.value = '';
+            renderEventsList();
+        }
+
+        function removeEventFromList(idx) {
+            earthquakeEventsList.splice(idx, 1);
+            renderEventsList();
+        }
+
+        function clearEventsList() {
+            earthquakeEventsList = [];
+            renderEventsList();
+        }
+
+        function importCsvTextIntoEventsList(text, sourceName = 'CSV') {
+            const lines = String(text || '').split(/\r?\n/);
+            let added = 0;
+            let skipped = 0;
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line || line.startsWith('#')) continue;
+
+                const cols = line.split(/[,;\t|]+/).map(c => c.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+                let dtStr = null;
+                let label = '';
+
+                // Case 1: full datetime in the line or first column
+                dtStr = normalizeEventDtString(line);
+                if (!dtStr && cols.length >= 2) {
+                    // Case 2: separate date and time columns (e.g. "2026-10-06", "00:15", "Sismo M4.5")
+                    dtStr = normalizeEventDtString(`${cols[0]} ${cols[1]}`);
+                    if (dtStr) {
+                        label = cols.slice(2).join(' ').trim();
+                    }
+                } else if (dtStr && cols.length > 1) {
+                    const extra = cols.filter(c => !normalizeEventDtString(c) && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(c));
+                    label = extra.join(' ').trim();
+                }
+
+                if (!dtStr) {
+                    const low = line.toLowerCase();
+                    if (added === 0 && (low.includes('fecha') || low.includes('date') || low.includes('hora') || low.includes('time'))) {
+                        continue; // skip CSV header
+                    }
+                    skipped++;
+                    continue;
+                }
+
+                if (!earthquakeEventsList.some(ev => ev.datetime === dtStr)) {
+                    earthquakeEventsList.push({ datetime: dtStr, label });
+                    added++;
+                }
+            }
+
+            renderEventsList();
+            if (added > 0) {
+                showToast(`${added} sismo(s) importados desde ${sourceName}${skipped ? ` (${skipped} omitidos)` : ''}.`, 'success');
+            } else {
+                showToast(`No se encontraron fechas válidas en ${sourceName}.`, 'error');
+            }
+        }
+
+        function loadEventsFromFile(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => importCsvTextIntoEventsList(e.target.result || '', file.name);
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function handleEventsCsvDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('is-dragover');
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => importCsvTextIntoEventsList(ev.target.result || '', file.name);
+            reader.readAsText(file);
+        }
+
+        function downloadEventsCsvTemplate() {
+            const csv = [
+                'fecha_hora,etiqueta',
+                '2026-10-06 00:15:00,Sismo M4.2 Acajutla',
+                '2026-10-07 11:27:00,Evento #2',
+                '2026-10-09 12:00:38,Evento #3'
+            ].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'plantilla_sismos.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function formatDeltaSec(sec) {
+            if (sec === 0) return '0s (exacto)';
+            const sign = sec > 0 ? '+' : '-';
+            const abs = Math.abs(sec);
+            if (abs < 60) return `${sign}${abs}s`;
+            const m = Math.floor(abs / 60);
+            const s = abs % 60;
+            return s > 0 ? `${sign}${m}m ${s}s` : `${sign}${m}m`;
+        }
+
+        async function matchEvents(autoUpload = false) {
+            if (earthquakeEventsList.length === 0) {
+                showToast('Agrega al menos un sismo o carga un archivo CSV.', 'error');
+                return;
+            }
+            const eventsText = earthquakeEventsList
+                .map(ev => ev.label ? `${ev.datetime}, ${ev.label}` : ev.datetime)
+                .join('\n');
+            const taskVal = document.getElementById('events-task-select').value;
+            const payload = {
+                events_text: eventsText,
+                files_before: Math.max(0, parseInt(document.getElementById('events-files-before').value || '0', 10)),
+                files_after: Math.max(0, parseInt(document.getElementById('events-files-after').value || '0', 10)),
+                task_id: taskVal ? parseInt(taskVal, 10) : null,
+                search_mode: document.getElementById('events-search-mode').value,
+                skip_completed: document.getElementById('events-skip-completed').checked,
+                max_gap_minutes: Math.max(0, parseInt(document.getElementById('events-max-gap').value || '0', 10)),
+            };
+
+            const box = document.getElementById('events-results-container');
+            const sumBar = document.getElementById('events-summary-bar');
+            const btnMatch = document.getElementById('btn-events-match');
+            const btnUpload = document.getElementById('btn-events-match-upload');
+            btnMatch.disabled = true;
+            btnUpload.disabled = true;
+
+            box.innerHTML = `
+                <div class="text-center py-12 text-zinc-400">
+                    <i data-lucide="loader" class="w-7 h-7 animate-spin mx-auto mb-3 text-zinc-300"></i>
+                    <div class="text-xs font-medium text-zinc-200">${payload.search_mode === 'nas' ? 'Escaneando NAS y buscando archivos cercanos a cada sismo...' : 'Buscando archivos cercanos a cada sismo en la base de datos...'}</div>
+                </div>
+            `;
+            lucide.createIcons({ root: box });
+
+            try {
+                const res = await fetch('/api/events/match', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    sumBar.classList.add('hidden');
+                    box.innerHTML = `<div class="p-4 bg-rose-950/30 border border-rose-500/30 rounded-md text-rose-300 text-xs">${escapeHtml(data.message || data.detail || 'Error buscando archivos.')}</div>`;
+                    return;
+                }
+
+                lastMatchedEventFileIds = data.unique_file_ids || [];
+                sumBar.classList.remove('hidden');
+                document.getElementById('events-summary-title').innerText = `${data.unique_count} archivo(s) único(s) encontrados (${formatBytes(data.total_size || 0)})`;
+                const notes = [];
+                notes.push(`${data.events.length} sismo(s)`);
+                if (data.unmatched_events_count > 0) notes.push(`${data.unmatched_events_count} sin coincidencia`);
+                if (data.skipped_completed_count > 0) notes.push(`${data.skipped_completed_count} omitido(s) ya enviados`);
+                if (data.invalid_lines?.length) notes.push(`${data.invalid_lines.length} línea(s) no válida(s)`);
+                document.getElementById('events-summary-sub').innerText = notes.join(' · ');
+
+                const upBtn = document.getElementById('btn-events-upload-matched');
+                upBtn.disabled = lastMatchedEventFileIds.length === 0;
+                upBtn.title = `Subir ${lastMatchedEventFileIds.length} archivo(s) ahora`;
+                upBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i>`;
+
+                box.innerHTML = data.events.map(ev => {
+                    const rowsHtml = ev.files.length === 0
+                        ? `<div class="px-3 py-2.5 text-[11px] text-rose-300/80">No se encontraron archivos dentro de la tolerancia configurada.</div>`
+                        : `<div class="divide-y divide-zinc-800/70">
+                            ${ev.files.map(f => {
+                                const stClass = f.status === 'completed' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' :
+                                                f.status === 'error' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' :
+                                                f.status === 'transferring' ? 'text-sky-400 bg-sky-500/10 border-sky-500/20' :
+                                                'text-amber-300 bg-amber-500/10 border-amber-500/20';
+                                return `
+                                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] ${f.is_closest ? 'bg-zinc-900/70' : ''}">
+                                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                                            <span class="ui-badge bg-zinc-900 text-zinc-300 border-zinc-800 font-mono shrink-0">${escapeHtml(f.task_alias)}</span>
+                                            <span class="font-mono text-zinc-200 truncate" title="${escapeHtml(f.file_path)}">${escapeHtml(f.file_name || f.file_path)}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2.5 font-mono text-[10px] shrink-0">
+                                            <span class="${f.is_closest ? 'text-zinc-50 font-semibold' : 'text-zinc-400'}">${formatDeltaSec(f.delta_seconds)}${f.is_closest ? ' ★' : ''}</span>
+                                            <span class="text-zinc-500">${formatBytes(f.file_size || 0)}</span>
+                                            <span class="ui-badge uppercase ${stClass}">${escapeHtml(f.status)}</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>`;
+
+                    return `
+                        <div class="rounded-md border border-border bg-zinc-950/70 overflow-hidden">
+                            <div class="px-3.5 py-2 bg-zinc-900/70 border-b border-border flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="activity" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                                    <span class="text-xs font-semibold text-zinc-100 truncate">${escapeHtml(ev.label)}</span>
+                                    <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(ev.timestamp)}</span>
+                                </div>
+                                <span class="ui-badge font-mono ${ev.matched_count > 0 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-rose-500/10 text-rose-300 border-rose-500/20'}">${ev.matched_count} arch.</span>
+                            </div>
+                            ${rowsHtml}
+                        </div>
+                    `;
+                }).join('');
+
+                lucide.createIcons({ root: box });
+                lucide.createIcons({ root: sumBar });
+                showToast(data.message, data.unique_count > 0 ? 'success' : 'info');
+
+                if (autoUpload && lastMatchedEventFileIds.length > 0) {
+                    await uploadMatchedEvents();
+                }
+            } catch (err) {
+                sumBar.classList.add('hidden');
+                box.innerHTML = `<div class="p-4 bg-rose-950/30 border border-rose-500/30 rounded-md text-rose-300 text-xs">Error de red: ${escapeHtml(err.message)}</div>`;
+            } finally {
+                btnMatch.disabled = false;
+                btnUpload.disabled = false;
+            }
+        }
+
+        async function uploadMatchedEvents() {
+            if (!lastMatchedEventFileIds.length) {
+                showToast('No hay archivos encontrados para subir.', 'error');
+                return;
+            }
+            const upBtn = document.getElementById('btn-events-upload-matched');
+            upBtn.disabled = true;
+            try {
+                const res = await fetch('/api/events/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ file_ids: lastMatchedEventFileIds, background: true })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || 'Error iniciando subida automática.', 'error');
+                    return;
+                }
+                showToast(data.message || 'Subida automática iniciada.', 'success');
+                fetchStatus();
+                loadLogs();
+            } catch (err) {
+                showToast(`Error de red: ${err.message}`, 'error');
+            } finally {
+                upBtn.disabled = false;
+            }
+        }
     </script>
 </body>
 </html>
